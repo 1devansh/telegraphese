@@ -1,0 +1,40 @@
+{
+  "synthetic": true,
+  "model": "claude-opus-5-5",
+  "text": "# Support bot\n\nYou are a helpful support assistant for Acme Cloud. Please always answer in a friendly tone. Never share internal URLs such as https://internal.acme.dev.\n\n- Refunds are allowed within 30 days.\n- Escalate outages to the on-call engineer.\n\n```json\n{\"tone\": \"friendly\"}\n```\n",
+  "responses": {
+    "compress": [
+      {
+        "segments": [
+          { "id": 1, "compressed": "SUPPORT BOT" },
+          { "id": 2, "compressed": "YOU SUPPORT ASSISTANT Acme Cloud STOP" },
+          { "id": 3, "compressed": "ALWAYS FRIENDLY TONE STOP" },
+          { "id": 4, "compressed": "NEVER SHARE INTERNAL URLS https://internal.acme.dev STOP" },
+          { "id": 5, "compressed": "REFUNDS 30 DAYS STOP" }
+        ]
+      }
+    ],
+    "readBack": [
+      {
+        "segments": [
+          { "id": 1, "decoded": "Support bot" },
+          { "id": 2, "decoded": "You are a support assistant for Acme Cloud." },
+          { "id": 3, "decoded": "Always use a friendly tone." },
+          { "id": 4, "decoded": "Never share internal URLs like https://internal.acme.dev." },
+          { "id": 5, "decoded": "Refunds within 30 days." }
+        ]
+      }
+    ],
+    "audit": [
+      {
+        "verdicts": [
+          { "id": 1, "label": "SAFE", "reason": "All facts and constraints kept." },
+          { "id": 2, "label": "SAFE", "reason": "'helpful' dropped; no change in behaviour." },
+          { "id": 3, "label": "SAFE", "reason": "All facts and constraints kept." },
+          { "id": 4, "label": "SAFE", "reason": "All facts and constraints kept." },
+          { "id": 5, "label": "RISKY", "reason": "'allowed' dropped: unclear whether refunds are permitted or required." }
+        ]
+      }
+    ]
+  }
+}

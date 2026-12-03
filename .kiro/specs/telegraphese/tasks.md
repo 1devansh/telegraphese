@@ -5,56 +5,56 @@ after every task. Tasks marked `*` are optional (groups D and E).
 
 ## A. Core pipeline + property-based tests
 
-- [ ] A1. Scaffold the project
+- [x] A1. Scaffold the project
   - Next.js App Router + TypeScript (strict) + Tailwind, npm. Add `@anthropic-ai/sdk`,
     dev: `vitest`, `fast-check`, `tsx`. `vitest.config.ts` with `@/` alias, node env.
   - Scripts: `dev`, `build`, `start`, `test` (`vitest run`), `typecheck`.
   - Add the "run tests on save of lib/ or tests/ .ts" Kiro hook. Update `structure.md`.
   - _Requirements: R12.4_
-- [ ] A2. Types, config and pricing
+- [x] A2. Types, config and pricing
   - `lib/types.ts` (design §4), `lib/config.ts` (env with defaults), `lib/pricing.ts`.
   - _Requirements: R5.3, R5.4, R6.5_
-- [ ] A3. Deterministic splitter
+- [x] A3. Deterministic splitter
   - `lib/sentences.ts`: `split()` and `join()` per design §3.1; unit tests for each rule
     (front matter, fences, tables, headings, lists, blockquotes, abbreviations, paths).
   - _Requirements: R1.1, R1.2_
-- [ ] A4. Splitter property tests
+- [x] A4. Splitter property tests
   - P1–P4 in `tests/sentences.test.ts`; fix anything they find.
   - _Requirements: R12.1_
-- [ ] A5. Restore + property tests
+- [x] A5. Restore + property tests
   - `lib/pipeline/restore.ts` + `applyFinalGuard`; P5–P7 with a stub counter.
   - _Requirements: R4.1–R4.3, R12.1_
-- [ ] A6. Receipt + property tests
+- [x] A6. Receipt + property tests
   - `lib/pipeline/receipt.ts`; P8–P9.
   - _Requirements: R5.2–R5.5, R12.1_
-- [ ] A7. Output parsers
+- [x] A7. Output parsers
   - `lib/pipeline/parse.ts`: `parseCompressed`, `parseDecoded`, `parseVerdicts`; unit tests.
   - _Requirements: R1.5, R2.3, R3.4, R12.2_
-- [ ] A8. LLM provider
+- [x] A8. LLM provider
   - `lib/llm.ts`: interface, `LlmError`, `AnthropicProvider` (structured output, effort,
     fallback beta, `stop_reason` checks, `countTokens`). Check param placement against the
     installed SDK types. Unit tests with a stubbed client.
   - _Requirements: R5.1, R11.1–R11.4_
-- [ ] A9. Prompts, compress and read-back
+- [x] A9. Prompts, compress and read-back
   - `lib/pipeline/prompts.ts`, `compress.ts`, `readBack.ts`; test helpers `FakeProvider`;
     sentinel test that read-back never sees original text.
   - _Requirements: R1.3–R1.5, R2.1–R2.3_
-- [ ] A10. Audit
+- [x] A10. Audit
   - `lib/pipeline/audit.ts`: deterministic labels, judge call, retry missing ids once,
     RISKY fallback; unit tests.
   - _Requirements: R3.1–R3.5_
-- [ ] A11. Orchestrator
+- [x] A11. Orchestrator
   - `lib/concurrency.ts`, `lib/pipeline/run.ts`: stages, events, token counting with cache
     and limit 5, final guard, receipt.
   - _Requirements: R1.7, R4, R5.1_
-- [ ] A12. End-to-end replay test
+- [x] A12. End-to-end replay test
   - `ReplayProvider`, synthetic `tests/fixtures/mini-recording.json`, event-order and result
     checks in `tests/pipeline/run.test.ts`.
   - _Requirements: R12.3_
-- [ ] A13. Rate limiter
+- [x] A13. Rate limiter
   - `lib/rateLimit.ts` + tests.
   - _Requirements: R6.5_
-- [ ] A14. API route
+- [x] A14. API route
   - `app/api/telegraph/route.ts`: validation, key check, rate limit, NDJSON stream; tests
     for the non-stream responses.
   - _Requirements: R1.6, R6.5, R9.5, R11.2, R11.4_

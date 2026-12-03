@@ -14,6 +14,7 @@ lib/
   pricing.ts            model prices
   sentences.ts          deterministic segment splitter: split() / join()
   llm.ts                LlmProvider interface + AnthropicProvider
+  telegraphHandler.ts   POST handler logic with injected deps (route.ts is a thin wrapper)
   concurrency.ts        mapLimit()
   rateLimit.ts          in-memory sliding-window limiter
   pipeline/
