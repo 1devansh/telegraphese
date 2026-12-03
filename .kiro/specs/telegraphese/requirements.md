@@ -12,24 +12,26 @@ cost savings, all inside a telegraph-office interface.
 
 ### R1. Compress
 **User story:** As a developer, I want to compress a prompt into telegraph style so that I pay for fewer tokens.
-1. WHEN the user submits text up to the input cap THE SYSTEM SHALL return a telegraph-style version that keeps every number, name, constraint, URL and code identifier.
-2. WHEN the input exceeds the cap THE SYSTEM SHALL reject it with a clear message and not call the model.
-3. WHILE compression is running THE SYSTEM SHALL stream the output onto the ticker tape.
+1. WHEN the user submits text up to the input cap THE SYSTEM SHALL split it with deterministic code into numbered segments `[{id, text}]` (sentences, list items; code blocks kept whole).
+2. THE SYSTEM SHALL compress each segment into telegraph style, returning structured JSON `[{id, compressed}]` with the same ids, keeping every number, name, constraint, URL and code identifier.
+3. WHEN the input exceeds the cap THE SYSTEM SHALL reject it with a clear message and not call the model.
+4. WHILE compression is running THE SYSTEM SHALL stream the output onto the ticker tape.
 
 ### R2. Read-back
 **User story:** As a developer, I want the compressed text decoded independently so that I can see what a model actually understands from it.
-1. WHEN compression finishes THE SYSTEM SHALL decode the compressed text into plain English in a separate call that does not include the original text.
+1. WHEN compression finishes THE SYSTEM SHALL decode the compressed segments into plain English in a separate call that does not include the original text, returning `[{id, decoded}]`.
 
 ### R3. Audit
 **User story:** As a developer, I want each sentence checked so that I know exactly what compression lost.
-1. WHEN read-back finishes THE SYSTEM SHALL split the original into sentences with deterministic code.
-2. THE SYSTEM SHALL label every original sentence SAFE, RISKY or LOST with a one-line reason, using structured JSON output.
-3. IF the judge's output cannot be parsed THEN THE SYSTEM SHALL retry once and otherwise mark every sentence RISKY.
+1. WHEN read-back finishes THE SYSTEM SHALL compare `original[id]` with `decoded[id]` for every segment.
+2. THE SYSTEM SHALL label every segment SAFE, RISKY or LOST with a one-line reason, using structured JSON output.
+3. IF the judge's output cannot be parsed THEN THE SYSTEM SHALL retry once and otherwise mark every segment RISKY.
 
 ### R4. Restore
 **User story:** As a developer, I want risky parts kept in plain English so that I never ship a prompt that silently lost meaning.
-1. THE SYSTEM SHALL produce a final output in which every RISKY or LOST sentence appears verbatim from the original.
-2. THE SYSTEM SHALL let the user copy the final output with one click.
+1. FOR each segment THE SYSTEM SHALL use `compressed[id]` only IF it is SAFE AND uses fewer tokens than `original[id]`; otherwise it SHALL use `original[id]` verbatim.
+2. THE SYSTEM SHALL join the chosen segments in their original order, so the final output never has more tokens than the original.
+3. THE SYSTEM SHALL let the user copy the final output with one click.
 
 ### R5. Receipt
 **User story:** As a developer, I want honest numbers so that I can decide whether compression is worth it.

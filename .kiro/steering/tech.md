@@ -25,7 +25,20 @@ inclusion: always
 - **Count tokens with `client.messages.countTokens()`**, never tiktoken or character
   estimates, so savings match what Claude actually bills.
 - Prices live in one config file (`lib/pricing.ts`) with the model ID, input $/1M and output $/1M.
+  Current price (Nov 2026): `claude-opus-5-5` = **$4 input / $20 output per 1M tokens**.
+- Use the SDK's server-side refusal fallback so a refusal doesn't break the public demo:
+  beta `server-side-fallback-2026-07-01` with `fallbacks: "default"`.
 - The read-back call must **not** see the original text.
+
+## Pipeline data shape (everything is aligned by segment id)
+```ts
+type Segment   = { id: number; text: string };        // from the deterministic splitter
+type Compressed = { id: number; compressed: string }; // compress output (structured JSON)
+type Decoded   = { id: number; decoded: string };     // read-back output (structured JSON)
+type Verdict   = { id: number; label: "SAFE" | "RISKY" | "LOST"; reason: string };
+```
+Restore picks `compressed[id]` only when the verdict is SAFE **and** it has fewer tokens than
+`original[id]`; otherwise it keeps `original[id]`. So final tokens ≤ original tokens, always.
 
 ## Provider
 - Anthropic API first. Keep LLM calls behind a small interface (`lib/llm.ts`) so Amazon
