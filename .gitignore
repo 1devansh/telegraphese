@@ -1,0 +1,20 @@
+# dependencies
+node_modules/
+
+# build output
+.next/
+out/
+dist/
+build/
+.vercel/
+
+# env files (never commit secrets)
+.env
+.env*.local
+
+# logs and OS files
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# NOTE: never ignore .kiro/ — the hackathon requires it in the repo.
