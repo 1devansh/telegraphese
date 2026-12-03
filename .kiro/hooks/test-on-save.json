@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Run tests on save",
+      "trigger": "PostFileSave",
+      "description": "When a .ts file in lib/ or tests/ is saved, run npm test and report failures.",
+      "matcher": "(^|[\\\\/])(lib|tests)[\\\\/].*\\.ts$",
+      "action": {
+        "type": "command",
+        "command": "npm test --silent -- --reporter=dot",
+        "timeout": 180
+      }
+    }
+  ]
+}

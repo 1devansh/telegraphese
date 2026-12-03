@@ -1,30 +1,39 @@
----
-inclusion: always
----
-
 # Project structure
 
-Suggested layout. Adjust if the spec's design says otherwise, then update this file.
+Layout as built (matches `.kiro/specs/telegraphese/design.md` §2). Update this file if the
+layout changes.
 
 ```
-app/                    Next.js routes
-  page.tsx              Telegraph office UI
-  api/telegraph/route.ts  POST: runs the full pipeline, streams progress
+app/
+  layout.tsx            fonts, palette
+  page.tsx              server component: reads config, renders <TelegraphOffice>
+  api/telegraph/route.ts  POST: validate → key check → rate limit → NDJSON pipeline stream
 lib/
-  llm.ts                Anthropic client wrapper (provider interface)
+  types.ts              all shared types
+  config.ts             env reading (model, input cap, rate limit, hasApiKey)
+  pricing.ts            model prices
+  sentences.ts          deterministic segment splitter: split() / join()
+  llm.ts                LlmProvider interface + AnthropicProvider
+  concurrency.ts        mapLimit()
+  rateLimit.ts          in-memory sliding-window limiter
   pipeline/
+    prompts.ts          system prompts + JSON schemas
+    parse.ts            validators for model JSON
     compress.ts         original -> telegraphese
     readBack.ts         telegraphese -> plain English (never sees original)
-    audit.ts            per-sentence SAFE / RISKY / LOST with reasons
-    restore.ts          merge restored sentences into final output
-    receipt.ts          token counts, % and $ saved
-  sentences.ts          deterministic sentence splitter
-  pricing.ts            model prices
-  rateLimit.ts
-components/             TelegramBlank, TickerTape, ReadBackSlip, AuditView, Receipt
-fixtures/samples/       5-8 sample prompts + precomputed results (JSON)
+    audit.ts            per-segment SAFE / RISKY / LOST with reasons
+    restore.ts          choose compressed or original per segment; final guard
+    receipt.ts          % and $ saved
+    run.ts              runPipeline(): orchestrates the stages, emits events
+  client/               officeReducer, readNdjson, replayFixture (browser-safe)
+components/             TelegraphOffice, TelegramBlank, TickerTape, ReadBackSlip, AuditView,
+                        Receipt, FinalMessage, ModeBanner, Operator, SounderToggle
+fixtures/
+  samples/              sample prompts + precomputed results (JSON)
+  recordings/           raw model responses for e2e replay (JSON)
+scripts/                record-fixtures.ts, verify-steering.ts (run with tsx)
 mcp/                    stdio MCP server: tools `compress`, `verify`
-tests/                  Vitest unit + fast-check property tests
+tests/                  Vitest unit + fast-check property tests; helpers/ has fake providers
 docs/                   BRIEF.md, SUBMISSION.md, KIRO_LOG.md
 .kiro/                  steering, specs, hooks (never gitignored)
 ```
@@ -34,3 +43,5 @@ docs/                   BRIEF.md, SUBMISSION.md, KIRO_LOG.md
 - One component per file in `components/`.
 - Tests sit in `tests/` and mirror `lib/` names (`tests/pipeline/restore.test.ts`).
 - Fixtures are plain JSON so the MCP server and the UI can both read them.
+- `lib/` imports use relative paths so `tsx` scripts and the MCP server run without the
+  Next.js alias; `app/` and `components/` may use `@/`.

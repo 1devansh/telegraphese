@@ -7,6 +7,8 @@ out/
 dist/
 build/
 .vercel/
+next-env.d.ts
+*.tsbuildinfo
 
 # env files (never commit secrets)
 .env
