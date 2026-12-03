@@ -1,0 +1,38 @@
+[
+  {
+    "id": "kiro-steering",
+    "title": "Kiro steering file (tech.md)",
+    "description": "This project's own steering doc, loaded on every Kiro interaction.",
+    "source": ".kiro/steering/tech.md"
+  },
+  {
+    "id": "support-bot",
+    "title": "Customer support system prompt",
+    "description": "Policies, a refund window, an email address and a status URL.",
+    "source": "fixtures/sources/support-bot.md"
+  },
+  {
+    "id": "agent-tools",
+    "title": "Research agent with tools",
+    "description": "Tool signatures, numbered rules and a JSON code block.",
+    "source": "fixtures/sources/agent-tools.md"
+  },
+  {
+    "id": "style-guide",
+    "title": "Team code style guide",
+    "description": "Lists of must / should rules with code identifiers.",
+    "source": "fixtures/sources/style-guide.md"
+  },
+  {
+    "id": "rag-answer",
+    "title": "Handbook Q&A (RAG) prompt",
+    "description": "Exact figures, section numbers and URLs that must survive.",
+    "source": "fixtures/sources/rag-answer.md"
+  },
+  {
+    "id": "polite-email",
+    "title": "Chatty request for an email",
+    "description": "Pleasantries and filler around a few real facts.",
+    "source": "fixtures/sources/polite-email.md"
+  }
+]

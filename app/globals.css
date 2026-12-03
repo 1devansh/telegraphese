@@ -1,0 +1,219 @@
+@import "tailwindcss";
+
+@theme {
+  --color-night: #15100c;
+  --color-wood: #221912;
+  --color-wood-edge: #3a2c20;
+  --color-gas: #e0a453;
+  --color-cream: #eadcbe;
+  --color-cream-dim: #bfae8c;
+  --color-paper: #f2e8cc;
+  --color-paper-deep: #e7d8b0;
+  --color-tape: #f4ecd2;
+  --color-ink: #2b1f14;
+  --color-ink-soft: #5a4632;
+  --color-rule: #cdb98f;
+  --color-stamp: #9e2b1e;
+  --color-safe: #2c6337;
+  --color-safe-tint: #d6e4c5;
+  --color-risky: #774c05;
+  --color-risky-tint: #f2dea4;
+  --color-lost: #8c291d;
+  --color-lost-tint: #f0c8bd;
+
+  --font-type: var(--font-special-elite), "Courier New", monospace;
+  --font-serif: var(--font-baskerville), Georgia, serif;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* ---------- Base ---------- */
+html {
+  background: var(--color-night);
+  color: var(--color-cream);
+  font-family: var(--font-serif);
+  -webkit-text-size-adjust: 100%;
+}
+body {
+  min-height: 100dvh;
+  /* Dim gaslight: two warm pools of light over dark wood. */
+  background:
+    radial-gradient(ellipse 70% 45% at 18% -8%, rgb(224 164 83 / 0.17), transparent 70%),
+    radial-gradient(ellipse 50% 35% at 92% 4%, rgb(224 164 83 / 0.07), transparent 70%),
+    linear-gradient(180deg, #1b140f 0%, var(--color-night) 60%);
+  background-attachment: fixed;
+}
+::selection {
+  background: rgb(224 164 83 / 0.45);
+  color: var(--color-ink);
+}
+:focus-visible {
+  outline: 2px solid var(--color-gas);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+* {
+  scrollbar-color: var(--color-wood-edge) transparent;
+  scrollbar-width: thin;
+}
+
+/* ---------- Paper ---------- */
+.paper {
+  position: relative;
+  background-color: var(--color-paper);
+  background-image:
+    radial-gradient(ellipse at 30% 20%, rgb(255 255 255 / 0.35), transparent 60%),
+    radial-gradient(ellipse at 80% 90%, rgb(160 120 60 / 0.12), transparent 55%);
+  color: var(--color-ink);
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.4) inset,
+    0 18px 40px -18px rgb(0 0 0 / 0.75),
+    0 4px 10px -4px rgb(0 0 0 / 0.5);
+  border-radius: 2px;
+}
+.paper ::selection {
+  background: rgb(158 43 30 / 0.22);
+  color: var(--color-ink);
+}
+.paper :focus-visible {
+  outline-color: var(--color-stamp);
+}
+
+/* Ruled telegram lines that scroll with the text. Line height is 2rem. */
+.ruled {
+  line-height: 2rem;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(2rem - 1px),
+    var(--color-rule) calc(2rem - 1px),
+    var(--color-rule) 2rem
+  );
+  background-attachment: local;
+  background-position: 0 0.5rem;
+}
+
+/* Ticker tape: a narrow strip with a feed-hole margin. */
+.tape {
+  background-color: var(--color-tape);
+  background-image: radial-gradient(circle at 0.55rem 50%, var(--color-wood) 0.17rem, transparent 0.19rem);
+  background-size: 100% 1.25rem;
+  background-repeat: repeat-y;
+  padding-left: 1.6rem;
+  color: var(--color-ink);
+  box-shadow: 0 10px 24px -14px rgb(0 0 0 / 0.8);
+}
+.tape-caret {
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: -0.15em;
+  background: var(--color-ink);
+  animation: caret 1s steps(1) infinite;
+}
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Audit marks: colour + underline style + text tag ---------- */
+.mark {
+  border-radius: 2px;
+  padding: 0.05em 0.1em;
+  text-decoration-line: underline;
+  text-underline-offset: 0.28em;
+  text-decoration-thickness: 2px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  cursor: help;
+  transition: box-shadow 150ms var(--ease-out-expo);
+}
+.mark-SAFE {
+  background: var(--color-safe-tint);
+  text-decoration-color: var(--color-safe);
+  text-decoration-style: solid;
+}
+.mark-RISKY {
+  background: var(--color-risky-tint);
+  text-decoration-color: var(--color-risky);
+  text-decoration-style: dashed;
+}
+.mark-LOST {
+  background: var(--color-lost-tint);
+  text-decoration-color: var(--color-lost);
+  text-decoration-style: wavy;
+  text-decoration-thickness: 1.5px;
+}
+.mark[data-active="true"],
+.mark:hover {
+  box-shadow: 0 0 0 2px var(--color-ink);
+}
+
+/* ---------- Rubber stamp: the one authored moment ---------- */
+.stamp {
+  border: 3px double var(--color-stamp);
+  color: var(--color-stamp);
+  transform: rotate(-8deg);
+  mix-blend-mode: multiply;
+  /* Uneven ink. */
+  mask-image: radial-gradient(ellipse at 40% 50%, #000 55%, rgb(0 0 0 / 0.78) 80%, rgb(0 0 0 / 0.6));
+}
+.stamp-in {
+  animation: stamp 420ms var(--ease-out-expo) both;
+}
+@keyframes stamp {
+  0% {
+    opacity: 0;
+    transform: rotate(-14deg) scale(1.9);
+    filter: blur(2px);
+  }
+  55% {
+    opacity: 1;
+    transform: rotate(-8deg) scale(0.96);
+    filter: blur(0);
+  }
+  100% {
+    opacity: 1;
+    transform: rotate(-8deg) scale(1);
+  }
+}
+
+/* Paper sliding onto the desk when a slip arrives. */
+.slip-in {
+  animation: slip 380ms var(--ease-out-expo) both;
+}
+@keyframes slip {
+  from {
+    opacity: 0.4;
+    transform: translateY(10px);
+  }
+}
+
+/* Operator taps the key while the wire is busy. */
+.operator-key {
+  transform-origin: 70% 100%;
+}
+.operator-busy .operator-key {
+  animation: tap 0.9s steps(2) infinite;
+}
+@keyframes tap {
+  50% {
+    transform: rotate(4deg) translateY(1px);
+  }
+}
+
+/* ---------- Reduced motion (R9.2) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .tape-caret {
+    animation: none;
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "id": "style-guide",
+  "title": "Team code style guide",
+  "description": "Lists of must / should rules with code identifiers.",
+  "text": "# Code style for the payments service\n\nThese are the conventions that we would like every contributor to follow when they write code for this repository. Please read them carefully before you open your first pull request.\n\n## TypeScript\n- Use strict mode. The `any` type is not allowed, except in test files.\n- Prefer `type` aliases over `interface`, unless you are extending a third-party type.\n- Every exported function must have an explicit return type.\n- Money is always stored as an integer number of cents, never as a floating point number.\n\n## Errors\n- Throw `PaymentError` with one of the codes in `src/errors.ts`; do not throw plain strings.\n- Log errors with `logger.error()` and include the `requestId`, but never log card numbers, CVV codes, or full email addresses.\n\n## Tests\n- Every bug fix should come with a regression test that fails without the fix.\n- Integration tests must run against the sandbox API at https://sandbox.payments.example and must not hit production.\n\n## Pull requests\n- Keep pull requests under roughly 400 changed lines where possible, as smaller changes are much easier to review.\n- At least one approval from the `@payments-core` team is required before merging.\n",
+  "recorded": null
+}

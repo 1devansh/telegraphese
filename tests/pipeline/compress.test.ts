@@ -45,7 +45,7 @@ describe("readBack", () => {
         const llm = new FakeProvider({
           // The compressor drops the sentinel; read-back must then never see it.
           compress: (_, input) => ({
-            segments: (input as { id: number; text: string }[]).map((s) => ({ id: s.id, compressed: s.text.replace(SENTINEL, "").trim() || "X" })),
+            segments: (input as { id: number; text: string }[]).map((s) => ({ id: s.id, compressed: s.text.replaceAll(SENTINEL, "").trim() || "X" })),
           }),
           readBack: echo.readBack,
         });
