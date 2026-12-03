@@ -31,7 +31,7 @@ export function AuditView({ segments, trailing, verdicts, used, busy }: Props) {
   const activeUsed = active !== null ? usedById.get(active) : undefined;
 
   return (
-    <section aria-labelledby="audit-title" className="paper slip-in px-5 pb-5 pt-4 sm:px-7">
+    <section aria-labelledby="audit-title" className="paper slip-drop px-5 pb-5 pt-4 sm:px-7">
       <header className="mb-3 border-b border-dashed border-rule pb-2">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2 id="audit-title" className="font-type text-lg tracking-wide">
@@ -40,12 +40,12 @@ export function AuditView({ segments, trailing, verdicts, used, busy }: Props) {
           <p className="text-sm text-ink-soft">Your original, judged segment by segment against the read-back.</p>
         </div>
         {verdicts && (
-          <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Verdict counts">
+          <ul className="mt-3 grid grid-cols-3 gap-2 text-sm" aria-label="Verdict counts">
             {ORDER.map((l) => (
-              <li key={l} className="flex items-center gap-1.5">
+              <li key={l} className={`ledger ledger-${l}`}>
                 <LabelTag label={l} />
-                <span className="font-type tabular-nums">{counts[l]}</span>
-                <span className="text-ink-soft">{MEANING[l]}</span>
+                <span className="ledger-count font-display tabular-nums">{counts[l]}</span>
+                <span className="text-[0.8rem] leading-snug text-ink-soft">{MEANING[l]}</span>
               </li>
             ))}
           </ul>
@@ -54,7 +54,7 @@ export function AuditView({ segments, trailing, verdicts, used, busy }: Props) {
 
       {verdicts ? (
         <>
-          <div className="max-h-[28rem] overflow-y-auto whitespace-pre-wrap break-words text-[0.98rem] leading-[1.9]">
+          <div data-lenis-prevent className="max-h-[28rem] overflow-y-auto whitespace-pre-wrap break-words text-[0.98rem] leading-[1.9]">
             {segments.map((s) => {
               const v = byId.get(s.id);
               if (!v) return <span key={s.id}>{s.prefix + s.text}</span>;
@@ -83,7 +83,7 @@ export function AuditView({ segments, trailing, verdicts, used, busy }: Props) {
           <div
             id="audit-note"
             aria-live="polite"
-            className="mt-4 min-h-[4.5rem] rounded-[2px] border border-rule bg-paper-deep/70 px-4 py-3 text-sm"
+            className="inspector-note mt-6 min-h-[4.5rem] px-4 pb-3 pt-4 text-sm"
           >
             {activeVerdict ? (
               <>

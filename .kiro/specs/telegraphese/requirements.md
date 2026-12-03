@@ -1,6 +1,6 @@
 # Requirements: Telegraphese
 
-Source: `docs/BRIEF.md` (scope: §6) and `.kiro/steering/`. Numbering R1–R12 is stable; design
+Source: the project brief (scope) and `.kiro/steering/`. Numbering R1–R12 is stable; design
 and tasks reference these ids.
 
 ## Introduction

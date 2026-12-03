@@ -38,19 +38,24 @@ export function useSounder() {
   return { on, toggle, click };
 }
 
-export function SounderToggle({ on, onToggle }: { on: boolean; onToggle: () => void }) {
+/**
+ * `compact`: below the `sm` breakpoint the button becomes an icon-only square. The label
+ * stays in the DOM as visually-hidden text, so the accessible name is still "Sounder on/off".
+ */
+export function SounderToggle({ on, onToggle, compact = false }: { on: boolean; onToggle: () => void; compact?: boolean }) {
+  const size = compact ? "h-8 w-8 justify-center px-0 sm:w-auto sm:px-3" : "px-3 py-1.5";
   return (
     <button
       type="button"
       aria-pressed={on}
       onClick={onToggle}
-      className="inline-flex items-center gap-2 rounded-[2px] border border-wood-edge px-3 py-1.5 font-type text-xs tracking-wider text-cream-dim transition-colors hover:border-gas/60 hover:text-cream"
+      className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-[2px] border border-wood-edge font-type text-xs tracking-wider text-cream-dim transition-colors hover:border-gas/60 hover:text-cream ${size}`}
     >
       <svg viewBox="0 0 16 16" className="h-3.5 w-3.5" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.5">
         <path d="M2 6h3l4-3v10l-4-3H2z" strokeLinejoin="round" />
         {on ? <path d="M11.5 5.5a3.5 3.5 0 0 1 0 5M13 3.5a6 6 0 0 1 0 9" strokeLinecap="round" /> : <path d="M11 6l4 4M15 6l-4 4" strokeLinecap="round" />}
       </svg>
-      Sounder {on ? "on" : "off"}
+      <span className={compact ? "max-sm:sr-only" : undefined}>Sounder {on ? "on" : "off"}</span>
     </button>
   );
 }

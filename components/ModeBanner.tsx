@@ -12,9 +12,9 @@ type Props = { reason: FixtureReason; detail?: string; at: string; model: string
 /** R6.4: says plainly that a precomputed result is on screen, and why. */
 export function ModeBanner({ reason, detail, at, model }: Props) {
   return (
-    <div role="status" className="rounded-[2px] border border-gas/50 bg-gas/10 px-4 py-3 text-sm text-cream">
+    <div role="status" className="notice notice-brass px-4 py-3 text-sm text-cream">
       <p>
-        <strong className="font-type tracking-wide text-gas">Recorded run, not live.</strong> Showing a precomputed result
+        <strong className="notice-title text-gas">Recorded run, not live.</strong> Showing a precomputed result
         because {REASONS[reason]}
         {detail ? ` (${detail})` : ""}. Recorded {formatDate(at)} with {model}.
       </p>

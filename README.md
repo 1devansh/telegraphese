@@ -94,8 +94,11 @@ there is deliberately no database). The API key stays on the server.
 - Model calls use structured JSON outputs (`output_config.format`), `effort: "low"` for compress
   and read-back and `"medium"` for the judge, the server-side refusal fallback beta, and
   `stop_reason` checks. No prefill.
-- Spec, design and tasks: [`.kiro/specs/telegraphese/`](.kiro/specs/telegraphese/). Build notes:
-  [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md).
+- Spec, design and tasks: [`.kiro/specs/telegraphese/`](.kiro/specs/telegraphese/).
+- Steering: [`.kiro/steering/`](.kiro/steering/) (product, tech, structure, and `design.md` for UI
+  files). Hooks: [`.kiro/hooks/`](.kiro/hooks/) (tests, typecheck, scroll guard, steering verify).
+  Custom agent: [`.kiro/agents/design-reviewer.json`](.kiro/agents/design-reviewer.json). MCP:
+  [`.kiro/settings/mcp.json`](.kiro/settings/mcp.json) registers the Telegraphese server.
 
 ## Prior art
 Telegraphese builds on existing work. Its own contribution is the blind read-back, the

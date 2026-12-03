@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Typecheck UI on save",
+      "trigger": "PostFileSave",
+      "description": "When a .tsx file in components/ or app/ is saved, run the TypeScript compiler and report errors.",
+      "matcher": "(^|[\\\\/])(components|app)[\\\\/].*\\.tsx$",
+      "action": {
+        "type": "command",
+        "command": "npm run --silent typecheck",
+        "timeout": 180
+      }
+    }
+  ]
+}

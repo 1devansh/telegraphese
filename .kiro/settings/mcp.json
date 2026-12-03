@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "telegraphese": {
+      "command": "npx",
+      "args": ["tsx", "mcp/server.ts"],
+      "env": {},
+      "disabled": false,
+      "autoApprove": []
+    }
+  }
+}

@@ -1,19 +1,22 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { initialOffice, officeReducer, progressOf, type FixtureReason } from "@/lib/client/officeReducer";
+import { initialOffice, officeReducer, progressOf, type FixtureReason, type OfficeState } from "@/lib/client/officeReducer";
 import { readNdjson } from "@/lib/client/readNdjson";
 import { replayEvents } from "@/lib/client/replayFixture";
+import { emitWire } from "@/lib/client/wireBus";
 import { join } from "@/lib/sentences";
 import type { SampleFixture } from "@/lib/types";
 import { AuditView } from "./AuditView";
 import { FinalMessage } from "./FinalMessage";
 import { formatInt } from "./format";
 import { ModeBanner } from "./ModeBanner";
+import { PipelineRail } from "./office/PipelineRail";
 import { Operator } from "./Operator";
 import { ReadBackSlip } from "./ReadBackSlip";
 import { Receipt } from "./Receipt";
-import { SounderToggle, useSounder } from "./SounderToggle";
+import { useSounderContext } from "./site/SounderContext";
+import { SplitWords } from "./site/SplitWords";
 import { TelegramBlank } from "./TelegramBlank";
 import { TickerTape } from "./TickerTape";
 import { prefersReducedMotion } from "./useReducedMotion";
@@ -37,9 +40,20 @@ export function TelegraphOffice({ live, maxInputChars, samples }: Props) {
   const [inputError, setInputError] = useState<string>();
   const runRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
-  const sounder = useSounder();
+  const sounder = useSounderContext();
+  const sounderRef = useRef(sounder);
+  useEffect(() => {
+    sounderRef.current = sounder;
+  }, [sounder]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
+
+  // One wire pulse per printed word; the sounder clicks along only when switched on.
+  // Stable identity, so toggling the sounder does not restart the tape.
+  const onTick = useCallback(() => {
+    emitWire({ type: "pulse" });
+    if (sounderRef.current.on) sounderRef.current.click();
+  }, []);
 
   const replay = useCallback(async (sample: SampleFixture, reason: FixtureReason, detail?: string) => {
     if (!sample.recorded) return false;
@@ -134,109 +148,105 @@ export function TelegraphOffice({ live, maxInputChars, samples }: Props) {
   const tapeText = split && state.compressed ? join(split.segments, split.trailing, (s) => state.compressed!.find((c) => c.id === s.id)?.compressed ?? s.text) : undefined;
   const started = state.status !== "idle" && !!split;
 
+  useEffect(() => {
+    emitWire({ type: "stage", stage: progress });
+  }, [progress]);
+
   return (
-    <div className="mx-auto max-w-[88rem] px-4 pb-16 pt-6 sm:px-6 lg:px-10">
-      <header className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-wood-edge pb-5">
-        <div className="max-w-2xl">
-          <h1 className="font-type text-3xl tracking-[0.06em] text-cream sm:text-4xl">Telegraphese</h1>
-          <p className="mt-2 max-w-[60ch] text-[0.98rem] leading-relaxed text-cream-dim">
-            Telegrams were billed by the word, so senders cut every word they could. For a fee, the office would also read
-            the message back. Tokens are billed the same way. This office compresses your prompt, reads it back blind,
-            audits every segment and restores anything that lost meaning.
-          </p>
-        </div>
-        <div className="flex flex-col items-end gap-3">
+    <section id="office" aria-labelledby="office-title" className="relative mx-auto max-w-[88rem] px-3 pb-24 pt-24 sm:px-6 lg:px-10">
+      <div className="desk px-4 pb-8 pt-8 sm:px-8 sm:pb-10 lg:px-10">
+        <header className="relative flex flex-wrap items-end justify-between gap-x-8 gap-y-6 border-b border-walnut-edge pb-6">
+          <div>
+            <p className="eyebrow">THE OFFICE · STATION 01</p>
+            <SplitWords
+              as="h2"
+              id="office-title"
+              text="Send a telegram"
+              italicWords={["telegram"]}
+              accentClassName="italic text-gas"
+              className="mt-4 font-display text-[clamp(2.5rem,6vw,5rem)] font-light leading-[0.95] tracking-[-0.02em] text-cream"
+            />
+          </div>
           <Operator progress={progress} />
-          <SounderToggle on={sounder.on} onToggle={sounder.toggle} />
-        </div>
-      </header>
+        </header>
 
-      <main className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
-        <div className="flex min-w-0 flex-col gap-6">
-          <TelegramBlank
-            text={text}
-            sampleId={sampleId}
-            samples={samples}
-            maxInputChars={maxInputChars}
-            live={live}
-            busy={busy}
-            inputError={inputError}
-            onText={(t) => {
-              setText(t);
-              setInputError(undefined);
-            }}
-            onSample={pickSample}
-            onSend={send}
-          />
-          {state.mode === "fixture" && state.fixture && <ModeBanner {...state.fixture} />}
-          {state.status === "error" && state.error && (
-            <div role="alert" className="rounded-[2px] border border-lost-tint/40 bg-lost/15 px-4 py-3 text-sm text-cream">
-              <p>
-                <strong className="font-type tracking-wide text-lost-tint">Line fault.</strong> {state.error.message}
-              </p>
-            </div>
-          )}
-          {state.result && <Receipt result={state.result} />}
+        <div className="relative mt-8">
+          <PipelineRail progress={progress} faultAt={faultStation(state)} />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-6">
-          {started ? (
-            <>
-              <TickerTape text={tapeText} busy={busy} onTick={sounder.on ? sounder.click : undefined} />
-              {(state.compressed || busy) && <ReadBackSlip segments={split.segments} trailing={split.trailing} decoded={state.decoded} busy={busy && !!state.compressed} />}
-              {(state.decoded || state.verdicts) && (
-                <AuditView segments={split.segments} trailing={split.trailing} verdicts={state.verdicts} used={state.restored?.used} busy={busy} />
-              )}
-              {state.result && <FinalMessage text={state.result.finalText} />}
-            </>
-          ) : (
-            <HowItWorks busy={busy} />
-          )}
-        </div>
-      </main>
+        <div className="relative mt-10 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
+          <div className="flex min-w-0 flex-col gap-6">
+            <TelegramBlank
+              text={text}
+              sampleId={sampleId}
+              samples={samples}
+              maxInputChars={maxInputChars}
+              live={live}
+              busy={busy}
+              inputError={inputError}
+              onText={(t) => {
+                setText(t);
+                setInputError(undefined);
+              }}
+              onSample={pickSample}
+              onSend={send}
+            />
+            {state.mode === "fixture" && state.fixture && <ModeBanner {...state.fixture} />}
+            {state.status === "error" && state.error && (
+              <div role="alert" className="notice notice-fault px-4 py-3 text-sm text-cream">
+                <p>
+                  <strong className="notice-title text-lost-tint">Line fault.</strong> {state.error.message}
+                </p>
+              </div>
+            )}
+            {state.result && <Receipt key={state.runId} result={state.result} />}
+          </div>
 
-      <footer className="mt-16 border-t border-wood-edge pt-5 text-sm text-cream-dim">
-        <p>
-          Built for Kiroween 2026. Telegraphese Office is an invented name, not a real telegraph company. Savings are counted
-          on your own text with Claude&rsquo;s token counter; fidelity labels are LLM-judged.{" "}
-          <a className="text-gas underline underline-offset-4 hover:text-cream" href="https://github.com/1devansh/telegraphese">
-            Source on GitHub
-          </a>
-        </p>
-      </footer>
-    </div>
+          <div className="flex min-w-0 flex-col gap-6">
+            {started ? (
+              <>
+                <TickerTape text={tapeText} busy={busy} onTick={onTick} />
+                {(state.compressed || busy) && <ReadBackSlip segments={split.segments} trailing={split.trailing} decoded={state.decoded} busy={busy && !!state.compressed} />}
+                {(state.decoded || state.verdicts) && (
+                  <AuditView segments={split.segments} trailing={split.trailing} verdicts={state.verdicts} used={state.restored?.used} busy={busy} />
+                )}
+                {state.result && <FinalMessage text={state.result.finalText} />}
+              </>
+            ) : (
+              <QuietWire busy={busy} />
+            )}
+          </div>
+        </div>
+      </div>
+    </section>
   );
 }
 
-function HowItWorks({ busy }: { busy: boolean }) {
-  const steps = [
-    ["File", "Your text is split into numbered segments by plain code: sentences, list items, headings. Code blocks stay whole."],
-    ["Compress", "The model rewrites each segment in telegraph style, keeping every number, name, rule and identifier."],
-    ["Read back", "A second call decodes the telegraphese into plain English without ever seeing your original."],
-    ["Audit", "A judge compares each original segment with its read-back: SAFE, RISKY or LOST, with a reason."],
-    ["Restore", "Only SAFE segments that are actually shorter are sent compressed. Everything else goes in your words."],
-  ];
+/** Presentation only: which rail station was working when the line faulted. */
+function faultStation(s: OfficeState): number {
+  if (s.verdicts) return 4;
+  if (s.decoded) return 3;
+  if (s.compressed) return 2;
+  if (s.split) return 1;
+  return -1; // Nothing went down the wire (e.g. no API key): no station faulted.
+}
+
+/** Shown in the output column before anything has been sent. */
+function QuietWire({ busy }: { busy: boolean }) {
   return (
-    <section aria-labelledby="how-title" className="rounded-[2px] border border-wood-edge bg-wood/60 px-6 py-6 sm:px-8">
-      <h2 id="how-title" className="font-type text-lg tracking-wide text-cream">
-        {busy ? "Message received. Stand by." : "Notice to customers"}
-      </h2>
-      <ol className="mt-4 space-y-4">
-        {steps.map(([title, body], i) => (
-          <li key={title} className="grid grid-cols-[2rem_1fr] gap-x-3">
-            <span className="font-type text-gas" aria-hidden="true">
-              {i + 1}.
-            </span>
-            <p className="leading-relaxed text-cream-dim">
-              <strong className="font-type font-normal tracking-wide text-cream">{title}.</strong> {body}
-            </p>
-          </li>
-        ))}
-      </ol>
-      <p className="mt-6 border-t border-wood-edge pt-4 text-sm leading-relaxed text-cream-dim">
-        The final message is never longer than your original, and the receipt shows real token counts and dollars for your
-        text, not a headline claim.
+    <div className="quiet-wire px-6 py-8 sm:px-8" data-busy={busy}>
+      <p className="eyebrow">{busy ? "Incoming" : "Receiving station"}</p>
+      <h3 className="mt-3 font-display text-3xl font-light text-cream">{busy ? "Message received. Stand by." : "The wire is quiet"}</h3>
+      <svg aria-hidden="true" viewBox="0 0 400 60" preserveAspectRatio="none" className="quiet-wire-svg mt-6 h-12 w-full">
+        <path className="quiet-wire-line" d="M14 34 C 90 18, 150 50, 200 34 S 320 18, 386 34" />
+        <path className="quiet-wire-pulse" d="M14 34 C 90 18, 150 50, 200 34 S 320 18, 386 34" />
+        <circle cx="14" cy="34" r="8" className="quiet-wire-post" />
+        <circle cx="386" cy="34" r="8" className="quiet-wire-post" />
+      </svg>
+      <p className="mt-5 max-w-[52ch] leading-relaxed text-cream-dim">
+        Choose a sample or paste a prompt, then send. The tape prints here, the read-back lands below, and the receipt is
+        stamped when the audit is done.
       </p>
-    </section>
+    </div>
   );
 }

@@ -1,3 +1,9 @@
+import { Hero } from "@/components/site/Hero";
+import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteNav } from "@/components/site/SiteNav";
+import { SmoothScroll } from "@/components/site/SmoothScroll";
+import { SounderProvider } from "@/components/site/SounderContext";
+import { CostStory, FinalCta, HonestNumbers, HowItWorks } from "@/components/site/StorySections";
 import { TelegraphOffice } from "@/components/TelegraphOffice";
 import { SAMPLES } from "@/fixtures";
 import { getConfig } from "@/lib/config";
@@ -8,5 +14,20 @@ export const dynamic = "force-dynamic";
 export default function Home() {
   const config = getConfig();
   // Only a boolean about the key reaches the browser, never the key itself (R9.5).
-  return <TelegraphOffice live={config.hasApiKey} maxInputChars={config.maxInputChars} samples={SAMPLES} />;
+  return (
+    <SmoothScroll>
+      <SounderProvider>
+        <SiteNav />
+        <main id="main">
+          <Hero />
+          <CostStory />
+          <TelegraphOffice live={config.hasApiKey} maxInputChars={config.maxInputChars} samples={SAMPLES} />
+          <HowItWorks />
+          <HonestNumbers />
+          <FinalCta />
+        </main>
+        <SiteFooter />
+      </SounderProvider>
+    </SmoothScroll>
+  );
 }

@@ -16,6 +16,7 @@ const STATUS: Record<Progress, string> = {
 /** R10.6 + R1.7: the ghostly operator; the status line is the pipeline's progress. */
 export function Operator({ progress }: { progress: Progress }) {
   const busy = !["idle", "done", "error"].includes(progress);
+  const tone = progress === "error" ? "fault" : busy ? "live" : "rest";
   return (
     <div className={`flex items-end gap-4 ${busy ? "operator-busy" : ""}`}>
       <svg viewBox="0 0 120 96" className="h-20 w-24 shrink-0 sm:h-24 sm:w-28" aria-hidden="true">
@@ -52,8 +53,9 @@ export function Operator({ progress }: { progress: Progress }) {
         </g>
         <path d="M78 74 Q72 70 68 64" stroke="url(#ghost)" strokeWidth="5" strokeLinecap="round" fill="none" />
       </svg>
-      <p role="status" aria-live="polite" className="pb-1 font-type text-sm leading-snug tracking-wide text-gas">
-        {STATUS[progress]}
+      <p role="status" aria-live="polite" className="status-board" data-tone={tone}>
+        <span aria-hidden="true" className="status-lamp" />
+        <span>{STATUS[progress]}</span>
       </p>
     </div>
   );

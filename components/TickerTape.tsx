@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { useReducedMotion } from "./useReducedMotion";
 
 type Props = {
@@ -10,6 +10,19 @@ type Props = {
   /** Called roughly once per printed word, for the optional sounder. */
   onTick?: () => void;
 };
+
+/** Visual only: the word STOP inked in stamp red as it prints. */
+function inkStops(printed: string) {
+  return printed.split(/(\bSTOP\b)/).map((part, i) =>
+    part === "STOP" ? (
+      <span key={i} className="tape-stop">
+        STOP
+      </span>
+    ) : (
+      <Fragment key={i}>{part}</Fragment>
+    ),
+  );
+}
 
 /** R10.2: prints the compressed message onto a paper tape. */
 export function TickerTape({ text, busy, onTick }: Props) {
@@ -43,21 +56,33 @@ export function TickerTape({ text, busy, onTick }: Props) {
   }, [text, reduced, onTick]);
 
   const printing = !!text && shown < text.length;
+  const running = printing || (busy && !text);
 
   return (
     <section aria-labelledby="tape-title" className="slip-in">
-      <div className="mb-2 flex items-baseline justify-between gap-4">
-        <h2 id="tape-title" className="font-type text-lg tracking-wide text-cream">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="tape-title" className="font-mono text-xs font-medium uppercase tracking-[0.18em] text-brass">
           Ticker tape
         </h2>
         <p className="text-sm text-cream-dim">The message in telegraphese, as the model would receive it.</p>
       </div>
-      <div className="tape max-h-80 overflow-y-auto py-3 pr-4 font-type text-[0.95rem] leading-relaxed">
+
+      <div aria-hidden="true" className="ticker-housing" data-running={running}>
+        <span className="ticker-rivet" />
+        <span className="ticker-plate">Telegraphese Office {"\u00b7"} Printing telegraph</span>
+        <span className="ticker-dome">
+          <span className="ticker-wheel" />
+        </span>
+        <span className="ticker-rivet" />
+        <span className="ticker-slot" />
+      </div>
+
+      <div data-lenis-prevent className="tape tape-curl max-h-80 overflow-y-auto py-3 pr-4 font-type text-[0.95rem] leading-relaxed">
         {text ? (
           <>
             <p className="sr-only">{text}</p>
             <p aria-hidden="true" className="whitespace-pre-wrap break-words">
-              {text.slice(0, shown)}
+              {inkStops(text.slice(0, shown))}
               {printing && <span className="tape-caret" />}
             </p>
           </>

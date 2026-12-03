@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Guard against ScrollTrigger.refresh in sections",
+      "trigger": "PostFileSave",
+      "description": "When a file in components/site/ is saved, fail if any section component calls ScrollTrigger.refresh() (a refresh inside a pinned section can loop and freeze the page; SmoothScroll already refreshes after fonts load) or if an inner scroll pane is missing data-lenis-prevent.",
+      "matcher": "(^|[\\\\/])components[\\\\/].*\\.tsx$",
+      "action": {
+        "type": "command",
+        "command": "node scripts/check-scroll.mjs",
+        "timeout": 30
+      }
+    }
+  ]
+}

@@ -6,8 +6,10 @@ inclusion: always
 
 ## Stack
 - **Next.js (App Router) + TypeScript**, deployed on **Vercel**.
-- Styling: Tailwind CSS. Fonts: a typewriter/telegram face for forms (e.g. "Special Elite"
-  or "Courier Prime" from Google Fonts) and a readable serif for body text.
+- Styling: Tailwind CSS v4. Fonts: Fraunces (display and body), Special Elite (machine-printed
+  text) and IBM Plex Mono (labels). Motion: GSAP + ScrollTrigger with Lenis smooth scroll (Lenis
+  is off under reduced motion). The hero is a react-three-fiber scene (three, drei,
+  postprocessing), lazy-loaded client-side, with a static CSS poster as the fallback.
 - LLM: **Anthropic TypeScript SDK** (`@anthropic-ai/sdk`). Never call the API with raw `fetch`.
 - Tests: **Vitest** + **fast-check** (property-based tests).
 - MCP server: `@modelcontextprotocol/sdk`, stdio transport, in `packages/mcp` or `mcp/`.
@@ -58,3 +60,5 @@ Restore picks `compressed[id]` only when the verdict is SAFE **and** it has fewe
 - No secrets in the repo. `.env.example` holds placeholders only.
 - Accessibility: colour is never the only signal; respect `prefers-reduced-motion`;
   sound is off by default and never autoplays.
+- Every inner scroll pane carries `data-lenis-prevent`; no manual
+  `ScrollTrigger.refresh()` inside section components.
