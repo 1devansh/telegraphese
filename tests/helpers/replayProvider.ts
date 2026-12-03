@@ -1,15 +1,7 @@
 import type { JsonRequest, LlmProvider } from "../../lib/llm";
+import type { Recording } from "../../lib/recording";
 
-export type Recording = {
-  /** true for hand-built test recordings; false for real runs made by `npm run record`. */
-  synthetic: boolean;
-  model: string;
-  text: string;
-  /** Model JSON responses per stage, in call order. */
-  responses: Partial<Record<JsonRequest["stage"], unknown[]>>;
-  /** Exact counts from countTokens, keyed by text. Synthetic recordings may omit it. */
-  tokens?: Record<string, number>;
-};
+export type { Recording };
 
 /** Replays recorded model responses. No network. */
 export class ReplayProvider implements LlmProvider {

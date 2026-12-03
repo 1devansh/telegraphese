@@ -86,19 +86,19 @@ after every task. Tasks marked `*` are optional (groups D and E).
 
 ## C. Fixtures + deploy
 
-- [ ] C1. Sample texts
+- [x] C1. Sample texts
   - 6 samples in `fixtures/samples/<id>.json` with `recorded: null`; `fixtures/index.ts`.
   - _Requirements: R6.1, R6.2_
-- [ ] C2. Recorder script
+- [x] C2. Recorder script
   - `scripts/record-fixtures.ts` with `RecordingProvider`; `npm run record`.
   - _Requirements: R6.1, R12.3_
 - [ ] C3. Record real runs (needs `ANTHROPIC_API_KEY`)
   - Run `npm run record`, review the results, commit fixtures and recordings.
   - _Requirements: R6.1_
-- [ ] C4. Replay e2e tests on real recordings
+- [x] C4. Replay e2e tests on real recordings
   - Tests skip samples that have no recording yet.
   - _Requirements: R12.3_
-- [ ] C5. README, `.env.example`, Vercel settings
+- [x] C5. README, `.env.example`, Vercel settings
   - _Requirements: R6, R9.5_
 - [ ] C6. Deploy to Vercel (needs your Vercel account)
   - Set `ANTHROPIC_API_KEY`; check the no-key fallback and the rate limit on the live URL.
@@ -106,15 +106,15 @@ after every task. Tasks marked `*` are optional (groups D and E).
 
 ## D. MCP server (optional)
 
-- [ ]* D1. `mcp/server.ts`: stdio server, tools `compress` and `verify`, error results;
+- [x]* D1. `mcp/server.ts`: stdio server, tools `compress` and `verify`, error results;
   handler tests with `FakeProvider`.
   - _Requirements: R7.1–R7.3_
-- [ ]* D2. `npm run mcp` script and README section for adding it to Kiro.
+- [x]* D2. `npm run mcp` script and README section for adding it to Kiro.
   - _Requirements: R7.1_
 
 ## E. Steering-verify hook (optional)
 
-- [ ]* E1. `scripts/verify-steering.ts` + `npm run verify:steering`; formatter test.
+- [x]* E1. `scripts/verify-steering.ts` + `npm run verify:steering`; formatter test.
   - _Requirements: R8.1–R8.3_
-- [ ]* E2. Kiro hook on save of `.kiro/steering/*.md` that runs the script and reports.
+- [x]* E2. Kiro hook on save of `.kiro/steering/*.md` that runs the script and reports.
   - _Requirements: R8.1, R8.2_

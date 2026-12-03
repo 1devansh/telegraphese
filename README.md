@@ -4,41 +4,110 @@
 
 Built for **Kiroween 2026** (Resurrection category).
 
-> Status: in development. The live app and demo video links will be added before submission.
+> Live app: _add URL after deploy_ · Demo video: _add YouTube link_
 
 ## What it is
-In the telegraph era, you paid per word, so people wrote `ARRIVING TUESDAY STOP SEND MONEY STOP`.
+In the telegraph era you paid per word, so people wrote `ARRIVING TUESDAY STOP SEND MONEY STOP`.
 For a fee, the office would also *repeat the message back* so mistakes were caught before they
 did harm.
 
 LLM tokens have the same economics. Telegraphese:
 
-1. **Compresses** your prompt into telegraph style.
-2. **Reads it back** with a second call that never sees the original.
-3. **Audits** every sentence as SAFE, RISKY or LOST.
-4. **Restores** anything risky in plain English.
-5. Prints a **receipt** with real token counts (Claude's own counter) and the dollars you save.
+1. **Files** your prompt: plain code splits it into numbered segments (sentences, list items,
+   headings; code blocks and front matter stay whole).
+2. **Compresses** each segment into telegraph style.
+3. **Reads it back** with a second call that never sees the original.
+4. **Audits** every segment as SAFE, RISKY or LOST, with the judge's reason.
+5. **Restores** anything that isn't SAFE, or isn't actually shorter, in your original words. The
+   final text never has more tokens than the original.
+6. Prints a **receipt** with real token counts from Claude's own counter
+   (`messages.countTokens`) and the dollars saved per call and per 1,000 calls.
 
-Other compressors exist (see [prior art](docs/BRIEF.md#9-prior-art-acknowledge-openly-in-the-readme-and-write-up)).
-Telegraphese's job is to show you the honest trade-off on *your* text.
+Fidelity is labelled "LLM-judged". There is no headline accuracy number, only the result on
+your text.
 
-## For the builder: start here in Kiro
-1. Open this folder in **Kiro IDE**.
-2. Read [`docs/BRIEF.md`](docs/BRIEF.md). Steering docs in `.kiro/steering/` load automatically.
-3. Open the spec at `.kiro/specs/telegraphese/requirements.md`, refine it, then have Kiro
-   generate **design** and **tasks** and work through the tasks.
-4. Create the hooks in Kiro's Agent Hooks panel (for example: run tests on save; verify
-   steering files on save, from requirement R8).
-5. Log what you do in [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md) for the write-up.
-6. Before submitting, go through [`docs/SUBMISSION.md`](docs/SUBMISSION.md).
+## Running locally
+Requires Node 22.12+.
 
-## Running locally (once built)
 ```bash
 npm install
 cp .env.example .env.local   # add your ANTHROPIC_API_KEY
-npm run dev
-npm test
+npm run dev                  # http://localhost:3000
+npm test                     # all tests run offline, no key needed
 ```
+
+Without a key, the app still works: the bundled samples play their recorded runs, and the
+page says so.
+
+| Script | What it does |
+|---|---|
+| `npm test` | Vitest unit tests + fast-check property tests + replay of recorded runs |
+| `npm run samples` | Rebuilds `fixtures/samples/*.json` from `fixtures/catalog.json` (no API calls) |
+| `npm run record` | Runs the live pipeline on samples without a recording and saves the results (needs a key) |
+| `npm run mcp` | Starts the stdio MCP server |
+| `npm run verify:steering` | Verifies `.kiro/steering/*.md` and prints SAFE/RISKY/LOST and savings |
+
+## Use it from Kiro (MCP)
+The MCP server exposes two tools:
+- `compress { text }`: the final text, followed by the receipt.
+- `verify { text }`: every segment's verdict and reason, then the final text and receipt.
+
+Add it to `.kiro/settings/mcp.json` (workspace) or `~/.kiro/settings/mcp.json` (user), with
+absolute paths to your checkout:
+
+```json
+{
+  "mcpServers": {
+    "telegraphese": {
+      "command": "node",
+      "args": ["/path/to/telegraphese/node_modules/tsx/dist/cli.mjs", "/path/to/telegraphese/mcp/server.ts"],
+      "env": { "ANTHROPIC_API_KEY": "your-key" }
+    }
+  }
+}
+```
+
+The server also reads `.env.local` from the repo, so you can leave `env` out if the key is there.
+
+## Kiro hooks in this repo
+- **Run tests on save** (`.kiro/hooks/test-on-save.json`): saving a `.ts` file in `lib/` or
+  `tests/` runs `npm test`.
+- **Verify steering file on save** (`.kiro/hooks/steering-verify.json`): saving
+  `.kiro/steering/*.md` runs verify on that file and reports the counts and savings. It only
+  reports and never edits the file. Each save makes three model calls when a key is set.
+
+## Deploying (Vercel)
+1. Import the GitHub repo in Vercel (framework: Next.js; no extra settings).
+2. Add `ANTHROPIC_API_KEY` as an environment variable. Optional: `TELEGRAPHESE_MODEL`,
+   `TELEGRAPHESE_MAX_INPUT_CHARS`, `TELEGRAPHESE_RATE_LIMIT_PER_HOUR`.
+3. Deploy. The API route allows up to 300 s (`maxDuration`) because a run makes three sequential
+   model calls.
+
+Limits on the public demo: 12,000 characters per message and 10 live runs per IP per hour.
+The rate limit is kept in memory, so on Vercel it applies per server instance (best effort;
+there is deliberately no database). The API key stays on the server.
+
+## How it's built
+- Next.js App Router + TypeScript (strict) + Tailwind; Anthropic TypeScript SDK.
+- `lib/pipeline/`: `compress`, `readBack`, `audit`, `restore` and `receipt` are separate, typed
+  functions. `restore` and `receipt` are pure.
+- Model calls use structured JSON outputs (`output_config.format`), `effort: "low"` for compress
+  and read-back and `"medium"` for the judge, the server-side refusal fallback beta, and
+  `stop_reason` checks. No prefill.
+- Spec, design and tasks: [`.kiro/specs/telegraphese/`](.kiro/specs/telegraphese/). Build notes:
+  [`docs/KIRO_LOG.md`](docs/KIRO_LOG.md).
+
+## Prior art
+Telegraphese builds on existing work. Its own contribution is the blind read-back, the
+per-segment audit and the restore step.
+- **Caveman**, a Claude Code skill for terse output, and `caveman-compress` for memory files.
+- **Telegraph English**, an arXiv preprint (May 2026) on symbolic prompt rewriting.
+- **Telegraphic Semantic Compression**, a blog post with a Python example.
+- **LLMLingua / LLMLingua-2** (Microsoft), token-pruning compression.
+- MCP compressors: **tersify**, **token-compressor-mcp**, **inference-optimizer**, and
+  Atlassian's **mcp-compressor** (for tool descriptions).
+
+"Telegraphese Office" is an invented name; no real telegraph company's name or logo is used.
 
 ## License
 [MIT](LICENSE)

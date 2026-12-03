@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Verify steering file on save",
+      "trigger": "PostFileSave",
+      "description": "When a .kiro/steering/*.md file is saved, run Telegraphese verify on it and report SAFE/RISKY/LOST counts and token savings. Report only; makes three model calls per save when ANTHROPIC_API_KEY is set.",
+      "matcher": "(^|[\\\\/])\\.kiro[\\\\/]steering[\\\\/][^\\\\/]+\\.md$",
+      "action": {
+        "type": "command",
+        "command": "npm run --silent verify:steering",
+        "timeout": 300
+      }
+    }
+  ]
+}

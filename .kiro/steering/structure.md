@@ -15,6 +15,8 @@ lib/
   sentences.ts          deterministic segment splitter: split() / join()
   llm.ts                LlmProvider interface + AnthropicProvider
   telegraphHandler.ts   POST handler logic with injected deps (route.ts is a thin wrapper)
+  recording.ts          Recording format + RecordingProvider (for fixtures)
+  report.ts             plain-text verify report (steering hook)
   concurrency.ts        mapLimit()
   rateLimit.ts          in-memory sliding-window limiter
   pipeline/
@@ -30,10 +32,13 @@ lib/
 components/             TelegraphOffice, TelegramBlank, TickerTape, ReadBackSlip, AuditView,
                         Receipt, FinalMessage, ModeBanner, Operator, SounderToggle
 fixtures/
-  samples/              sample prompts + precomputed results (JSON)
+  catalog.json          sample ids, titles and source files
+  sources/              sample prompt texts (Markdown)
+  samples/              generated: sample text + precomputed result (JSON)
   recordings/           raw model responses for e2e replay (JSON)
-scripts/                record-fixtures.ts, verify-steering.ts (run with tsx)
-mcp/                    stdio MCP server: tools `compress`, `verify`
+  index.ts              typed sample list for the UI
+scripts/                sync-samples, record-fixtures, verify-steering (run with tsx, wrap code in main())
+mcp/                    server.ts (stdio) + tools.ts (transport-free handlers): `compress`, `verify`
 tests/                  Vitest unit + fast-check property tests; helpers/ has fake providers
 docs/                   BRIEF.md, SUBMISSION.md, KIRO_LOG.md
 .kiro/                  steering, specs, hooks (never gitignored)
