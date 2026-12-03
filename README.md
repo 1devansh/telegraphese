@@ -4,7 +4,7 @@
 
 Built for **Kiroween 2026** (Resurrection category).
 
-> Live app: _add URL after deploy_ · Demo video: _add YouTube link_
+> Live app: **https://telegraphese.vercel.app** · Demo video: _add YouTube link_
 
 ## What it is
 In the telegraph era you paid per word, so people wrote `ARRIVING TUESDAY STOP SEND MONEY STOP`.
