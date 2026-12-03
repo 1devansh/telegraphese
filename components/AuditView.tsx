@@ -43,10 +43,8 @@ export function AuditView({ segments, trailing, verdicts, used, busy }: Props) {
           <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm" aria-label="Verdict counts">
             {ORDER.map((l) => (
               <li key={l} className="flex items-center gap-1.5">
-                <span className={`mark mark-${l} cursor-default px-1.5`} aria-hidden="true">
-                  {counts[l]}
-                </span>
                 <LabelTag label={l} />
+                <span className="font-type tabular-nums">{counts[l]}</span>
                 <span className="text-ink-soft">{MEANING[l]}</span>
               </li>
             ))}

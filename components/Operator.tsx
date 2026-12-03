@@ -21,8 +21,8 @@ export function Operator({ progress }: { progress: Progress }) {
       <svg viewBox="0 0 120 96" className="h-20 w-24 shrink-0 sm:h-24 sm:w-28" aria-hidden="true">
         <defs>
           <radialGradient id="ghost" cx="50%" cy="35%" r="65%">
-            <stop offset="0%" stopColor="#f4ecd2" stopOpacity="0.55" />
-            <stop offset="70%" stopColor="#eadcbe" stopOpacity="0.18" />
+            <stop offset="0%" stopColor="#f4ecd2" stopOpacity="0.85" />
+            <stop offset="70%" stopColor="#eadcbe" stopOpacity="0.35" />
             <stop offset="100%" stopColor="#eadcbe" stopOpacity="0" />
           </radialGradient>
           <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
@@ -35,7 +35,8 @@ export function Operator({ progress }: { progress: Progress }) {
         </defs>
         {/* The operator: head with eyeshade, shoulders fading into the desk. */}
         <g mask="url(#ghost-fade)">
-          <path d="M30 80 C30 56 40 46 56 46 C72 46 82 56 82 80 Z" fill="url(#ghost)" />
+          <ellipse cx="56" cy="52" rx="44" ry="40" fill="#e0a453" opacity="0.06" />
+        <path d="M30 80 C30 56 40 46 56 46 C72 46 82 56 82 80 Z" fill="url(#ghost)" />
           <circle cx="56" cy="30" r="13" fill="url(#ghost)" />
         </g>
         <path d="M41 25 Q56 15 71 25 L67 28 Q56 22 45 28 Z" fill="#e0a453" opacity="0.35" />

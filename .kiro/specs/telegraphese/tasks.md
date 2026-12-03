@@ -61,26 +61,26 @@ after every task. Tasks marked `*` are optional (groups D and E).
 
 ## B. Telegraph-office UI
 
-- [ ] B1. Layout, fonts, palette
+- [x] B1. Layout, fonts, palette
   - `app/layout.tsx`, `globals.css` (paper, tape, gaslight, reduced-motion rules),
     `app/page.tsx` server component passing config.
   - _Requirements: R10.6, R9.2, R9.5_
-- [ ] B2. Client state
+- [x] B2. Client state
   - `lib/client/officeReducer.ts`, `readNdjson.ts`, `replayFixture.ts`; reducer tests.
   - _Requirements: R1.7, R6.3_
-- [ ] B3. TelegramBlank
+- [x] B3. TelegramBlank
   - _Requirements: R10.1, R1.6_
-- [ ] B4. TickerTape
+- [x] B4. TickerTape
   - _Requirements: R10.2, R9.2_
-- [ ] B5. ReadBackSlip
+- [x] B5. ReadBackSlip
   - _Requirements: R10.3_
-- [ ] B6. AuditView
+- [x] B6. AuditView
   - _Requirements: R10.4, R9.1, R9.4_
-- [ ] B7. Receipt and FinalMessage
+- [x] B7. Receipt and FinalMessage
   - _Requirements: R10.5, R5, R4.4_
-- [ ] B8. ModeBanner, Operator, SounderToggle, TelegraphOffice wiring
+- [x] B8. ModeBanner, Operator, SounderToggle, TelegraphOffice wiring
   - _Requirements: R6.3, R6.4, R9.3, R10.6_
-- [ ] B9. Accessibility and build check
+- [x] B9. Accessibility and build check
   - Contrast values, keyboard path, 375 px, reduced motion; `npm run build` passes.
   - _Requirements: R9_
 

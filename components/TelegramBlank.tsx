@@ -80,7 +80,7 @@ export function TelegramBlank({ text, sampleId, samples, maxInputChars, live, bu
           aria-invalid={over || !!inputError}
           aria-describedby="message-count message-error"
           placeholder="WRITE YOUR MESSAGE HERE STOP"
-          className="ruled h-72 w-full resize-y rounded-[2px] border border-rule bg-transparent px-3 font-type text-[0.95rem] text-ink placeholder:text-ink-soft/70 sm:h-80"
+          className="ruled h-72 w-full resize-y rounded-[2px] border border-rule bg-transparent px-3 font-type text-[0.95rem] text-ink placeholder:text-ink-soft sm:h-80"
         />
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
           <p id="message-error" className="text-lost" aria-live="polite">

@@ -186,8 +186,7 @@ body {
 }
 @keyframes slip {
   from {
-    opacity: 0.4;
-    transform: translateY(10px);
+    transform: translateY(12px);
   }
 }
 
