@@ -3,6 +3,7 @@ import { getConfig } from "../lib/config";
 import { LlmError } from "../lib/llm";
 import { RateLimiter } from "../lib/rateLimit";
 import { handleTelegraph, type HandlerDeps } from "../lib/telegraphHandler";
+import { split } from "../lib/sentences";
 import type { PipelineEvent } from "../lib/types";
 import { echo, FakeProvider } from "./helpers/fakeProvider";
 
@@ -144,6 +145,55 @@ describe("POST /api/telegraph", () => {
       const res = await handleTelegraph(post({ text: "Hi there.", mode: "free" }), d);
       expect(res.status).toBe(429);
       expect((await handleTelegraph(post({ text: "Hi there." }), d)).status).toBe(200);
+    });
+  });
+
+  describe("browser-compressed text (verified mode)", () => {
+    const MODEL_ID = "owner/keepdrop";
+    const env = { TELEGRAPHESE_LOCAL_MODES: "on", TELEGRAPHESE_BROWSER_MODEL: MODEL_ID, TELEGRAPHESE_MAX_INPUT_CHARS: "500" };
+    const text = "Please kindly run the tests. Then deploy the app.";
+    const ids = split(text).segments.map((s) => s.id);
+
+    it("uses a valid map as the compressed text and labels the receipt as the model", async () => {
+      const llm = new FakeProvider({ ...echo });
+      const d = deps({ env, makeProvider: () => llm });
+      const compressed = Object.fromEntries(ids.map((id, i) => [String(id), i === 0 ? "Run the tests." : "Then deploy app."]));
+      const ev = await events(await handleTelegraph(post({ text, mode: "verified", compressed }), d));
+      expect(ev.map((e) => e.type)).toEqual(["split", "compress", "readBack", "audit", "restore", "result"]);
+      const comp = ev.find((e) => e.type === "compress") as Extract<PipelineEvent, { type: "compress" }>;
+      expect(comp.compressed.map((c) => c.compressed)).toEqual(["Run the tests.", "Then deploy app."]);
+      const result = (ev.at(-1) as Extract<PipelineEvent, { type: "result" }>).result;
+      expect(result.receipt).toMatchObject({ compressor: "model", compressorModel: MODEL_ID });
+      // Claude read back and audited; it never compressed.
+      expect(llm.requests.map((r) => r.stage)).toEqual(["readBack", "audit"]);
+    });
+
+    it("rejects maps with wrong ids, non-string values or too much text", async () => {
+      const d = deps({ env });
+      const bad = [
+        Object.fromEntries(ids.map((id) => [String(id + 1), "x"])),
+        Object.fromEntries(ids.slice(1).map((id) => [String(id), "x"])),
+        { ...Object.fromEntries(ids.map((id) => [String(id), "x"])), "99": "x" },
+        Object.fromEntries(ids.map((id) => [String(id), 5])),
+        Object.fromEntries(ids.map((id) => [String(id), "y".repeat(text.length)])),
+        ["x", "y"],
+        "x",
+      ];
+      for (const compressed of bad) {
+        const res = await handleTelegraph(post({ text, mode: "verified", compressed }), d);
+        expect(res.status).toBe(400);
+        expect(await res.json()).toMatchObject({ code: "bad_request" });
+      }
+      expect(d.calls).toBe(0);
+    });
+
+    it("accepts a map only in verified mode and only when the browser model is on", async () => {
+      const compressed = Object.fromEntries(ids.map((id) => [String(id), "x"]));
+      const free = { ...deps({ env }), freeLimiter: new RateLimiter(5) };
+      expect((await handleTelegraph(post({ text, mode: "free", compressed }), free)).status).toBe(400);
+      expect((await handleTelegraph(post({ text, compressed }), deps({ env }))).status).toBe(400);
+      const off = deps({ env: { TELEGRAPHESE_LOCAL_MODES: "on", TELEGRAPHESE_MAX_INPUT_CHARS: "500" } });
+      expect((await handleTelegraph(post({ text, mode: "verified", compressed }), off)).status).toBe(400);
     });
   });
 });

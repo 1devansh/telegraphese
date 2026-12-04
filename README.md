@@ -54,10 +54,14 @@ the telegram blank and an optional `mode` to the MCP `compress` and `verify` too
 | Mode | Compress | Meaning check | Claude calls |
 |---|---|---|---|
 | `claude` (default) | Claude | read-back + audit | 3 |
-| `free` | local rules | offline invariant check | 0 |
-| `verified` | local rules | invariant check, then Claude read-back + audit | 2 |
+| `free` | trained model, or local rules | offline invariant check | 0 |
+| `verified` | trained model, or local rules | invariant check, then Claude read-back + audit | 2 |
 
-The local rules drop filler, politeness and articles outside code, quotes, URLs, paths, emails,
+When `TELEGRAPHESE_COMPRESSOR_URL` is set, `free` and `verified` compress with the trained
+keep/drop model (see [Trained compressor](#trained-compressor)). If it is not set, or the model
+service fails or times out, they use the local rules, and the receipt says "Compressor: rules
+(model unavailable)". Either way the same invariant check, restore and (in `verified`) Claude
+read-back and audit run on the result, so the safety net is the same. The local rules drop filler, politeness and articles outside code, quotes, URLs, paths, emails,
 placeholders and numbers, and never touch negations, modals or quantifiers. The invariant check
 marks a segment LOST (and keeps your original) if any number, negation, rule word, name, code
 span or link went missing. `free` needs no API key: it uses Claude's free token counter when a key
@@ -65,6 +69,42 @@ is set and a local estimate (about 4 characters per token) otherwise, and the re
 On the site, `free` runs have their own limit, `TELEGRAPHESE_FREE_RATE_LIMIT_PER_HOUR` (default
 120 per IP per hour), so they never use the paid quota. On the public MCP endpoint they need no
 access code but share its rate limit. Bundled samples replay their recordings only in `claude` mode.
+
+Set `TELEGRAPHESE_BROWSER_MODEL` to the trained model's Hugging Face id (for example
+`1DevanshBuilds/telegraphese-keepdrop-small`) to run the compressor in the visitor's browser with
+transformers.js instead; it applies only when local modes are on and takes precedence over
+`TELEGRAPHESE_COMPRESSOR_URL`. The int8 ONNX model (about 65 MB) downloads from the Hub the first
+time someone picks `free` or `verified` and is cached after that. A `free` run then happens
+entirely in the browser with no request to this server, using estimated token counts; a
+`verified` run compresses in the browser and sends the compressed text to the server, which
+checks it matches the message before Claude reads it back and audits it. If the model cannot
+load (no WebAssembly, a network error or a two-minute timeout), the office says so in one line
+and falls back to the server path. The MCP tools run on the server and never use the browser model.
+
+### Trained compressor
+A small keep/drop token classifier (DistilBERT, int8 ONNX, about 63 MB) trained on 1,256
+Kiro-labeled prompts across 14 domains:
+[`1DevanshBuilds/telegraphese-keepdrop-small`](https://huggingface.co/1DevanshBuilds/telegraphese-keepdrop-small).
+With `TELEGRAPHESE_BROWSER_MODEL` set, it runs in the visitor's browser through transformers.js:
+downloaded once, then cached, and the prompt never leaves the page. It keeps the top 60% of
+words by keep probability, always keeps must-never-change items, and the offline rule check
+then restores any segment that still lost one. Training data, scripts and the full evaluation
+are in [`training/README.md`](training/README.md).
+
+| Method (70 held-out prompts) | Keep F1 | Words kept | Records losing a must-keep item |
+|---|---:|---:|---:|
+| Labels (target) | 1.000 | 70% | 0 |
+| Rules baseline | 0.867 | 90% | 6/70 |
+| Small model, keep 60% | 0.901 | 60% | 0/70 |
+| Small model, keep 70% | 0.939 | 70% | 0/70 |
+| Multilingual BERT (3x larger), keep 60% | 0.900 | 60% | 0/70 |
+
+On the bundled customer-support sample, the browser model saves about 28% of tokens
+(rules: about 10%) with every segment rule-checked SAFE.
+
+The same model can also run on a server: `space/` is a small FastAPI app with `POST /compress`,
+and `TELEGRAPHESE_COMPRESSOR_URL` points free and verified modes at it, falling back to the
+rules if it is unreachable (`TELEGRAPHESE_COMPRESSOR_TIMEOUT_MS`, default 45,000).
 
 ## Use it from Kiro (MCP)
 The office is also an MCP server. Three tools:
@@ -125,7 +165,8 @@ The server also reads `.env.local` from the repo, so you can leave `env` out if 
    `TELEGRAPHESE_MAX_INPUT_CHARS`, `TELEGRAPHESE_RATE_LIMIT_PER_HOUR`, and for the public MCP
    endpoint `TELEGRAPHESE_MCP_ACCESS_CODE`, `TELEGRAPHESE_MCP_LIVE`, `TELEGRAPHESE_MCP_MAX_INPUT_CHARS`,
    `TELEGRAPHESE_MCP_RATE_LIMIT_PER_HOUR`, and for the local compressor modes `TELEGRAPHESE_LOCAL_MODES`,
-   `TELEGRAPHESE_FREE_RATE_LIMIT_PER_HOUR`.
+   `TELEGRAPHESE_FREE_RATE_LIMIT_PER_HOUR`, and for the trained compressor `TELEGRAPHESE_COMPRESSOR_URL`,
+   `TELEGRAPHESE_COMPRESSOR_RATE`, `TELEGRAPHESE_COMPRESSOR_TIMEOUT_MS`.
 3. Deploy. The API route allows up to 300 s (`maxDuration`) because a run makes three sequential
    model calls.
 

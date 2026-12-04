@@ -4,7 +4,7 @@ import type { Config } from "../lib/config";
 import type { LlmProvider } from "../lib/llm";
 import { PipelineError, runPipeline } from "../lib/pipeline/run";
 import { priceFor } from "../lib/pricing";
-import { parseMode } from "../lib/telegraphHandler";
+import { compressorDeps, parseMode } from "../lib/telegraphHandler";
 import type { Mode, PipelineResult, SampleFixture } from "../lib/types";
 import { SAMPLES } from "../fixtures";
 
@@ -54,8 +54,9 @@ const MODE_PROPERTY = {
   default: "claude",
   description:
     "claude: Claude compresses, reads back and audits (3 model calls). " +
-    "free: local rules compress and an offline rule check verifies (0 model calls). " +
-    "verified: local rules compress, rule check, then Claude reads back and audits (2 model calls).",
+    "free: the trained keep/drop model compresses when this server has one configured (otherwise local rules), " +
+    "and an offline rule check verifies (0 LLM calls). " +
+    "verified: the same compressor and rule check, then Claude reads back and audits (2 LLM calls).",
 } as const;
 
 /** The tool list for this server. With local modes on, compress and verify take an optional `mode`. */
@@ -70,9 +71,16 @@ export function toolsFor(config: Pick<Config, "localModes">) {
 
 const MODE_NOTES: Record<Mode, string> = {
   claude: "",
-  free: "Mode: free (local rules compressor and offline rule check, 0 model calls).",
-  verified: "Mode: verified (local rules compressor, rule check, then Claude read-back and audit, 2 model calls).",
+  free: "Mode: free (offline rule check, 0 LLM calls).",
+  verified: "Mode: verified (rule check, then Claude read-back and audit, 2 LLM calls).",
 };
+
+export function compressorNote(r: PipelineResult): string | null {
+  const rc = r.receipt;
+  if (rc.compressor === "model") return `Compressor: Kiro-trained keep/drop model${rc.compressorModel ? ` (${rc.compressorModel})` : ""}.`;
+  if (rc.compressor === "rules") return rc.compressorFallback ? "Compressor: local rules (trained model unavailable)." : "Compressor: local rules.";
+  return null;
+}
 
 /** The `mode` a tool call asks for, validated against the server's flag; null when it is not allowed. */
 export function requestedMode(args: unknown, config: Pick<Config, "localModes">): Mode | null {
@@ -90,6 +98,7 @@ export function receiptSummary(r: PipelineResult): string {
   const tokens = rc.tokensEstimated ? "Tokens (estimated locally, about 4 characters per token)" : "Tokens";
   const lines = [
     ...(MODE_NOTES[mode] ? [MODE_NOTES[mode]] : []),
+    ...(compressorNote(r) ? [compressorNote(r)!] : []),
     `${tokens}: ${rc.tokens.original} original -> ${rc.tokens.final} final (${rc.percentSaved}% saved; all-telegraphese would be ${rc.tokens.compressed}).`,
     rc.dollarsSavedPerCall !== null
       ? `Saved $${rc.dollarsSavedPerCall.toPrecision(3)} per call, $${rc.dollarsSavedPer1000!.toPrecision(3)} per 1,000 calls at ${rc.model} input price.`
@@ -130,7 +139,7 @@ export async function callTool(
     const base = { llm, model: config.model, price: priceFor(config.model) };
     const result = await runPipeline(
       text,
-      mode === "claude" ? base : { ...base, mode, ...(mode === "free" && llm ? { counter: (t: string) => llm.countTokens(t) } : {}) },
+      mode === "claude" ? base : { ...base, mode, ...compressorDeps(config), ...(mode === "free" && llm ? { counter: (t: string) => llm.countTokens(t) } : {}) },
     );
     const body =
       name === "compress"

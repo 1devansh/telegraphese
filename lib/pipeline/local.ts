@@ -2,7 +2,7 @@
 
 import { checkInvariants } from "../local/invariants";
 import type { Segment, Verdict } from "../types";
-import { REASONS } from "./audit";
+import { REASONS } from "./reasons";
 
 export const RULE_REASONS = {
   pass: "Rule check: every number, negation, rule word and name kept",
@@ -21,7 +21,12 @@ export function ruleVerdict(segment: Segment, compressed: string): Verdict {
   return { id, label: "LOST", reason: `Rule check: lost ${check.missing.slice(0, MAX_LISTED).join(", ")}` };
 }
 
-export function fidelityLabelFor(mode: "free" | "verified", safe: number, total: number): string {
+export function fidelityLabelFor(mode: "free" | "verified", safe: number, total: number, compressor: "rules" | "model" = "rules"): string {
+  if (compressor === "model") {
+    return mode === "free"
+      ? `Model-compressed, rule-checked: ${safe} of ${total} segments kept every must-never-change item`
+      : `Model-compressed, rule-checked, then LLM-judged: ${safe} of ${total} segments SAFE`;
+  }
   return mode === "free"
     ? `Rule-checked: ${safe} of ${total} segments kept every must-never-change item`
     : `Rule-checked, then LLM-judged: ${safe} of ${total} segments SAFE`;

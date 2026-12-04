@@ -15,7 +15,10 @@ export const dynamic = "force-dynamic";
 
 export default function Home() {
   const config = getConfig();
-  // Only a boolean about the key reaches the browser, never the key itself (R9.5).
+  // Only booleans about the key and the compressor URL reach the browser, never the values (R9.5).
+  // The browser model id is public (a Hub repo), so it is passed as is.
+  const browserModel =
+    config.localModes && config.browserModel ? { id: config.browserModel, rate: config.compressorRate, pricedAs: config.model } : null;
   return (
     <SmoothScroll>
       <SounderProvider>
@@ -25,7 +28,7 @@ export default function Home() {
           <WireSeam />
           <CostStory />
           <WireSeam />
-          <TelegraphOffice live={config.hasApiKey} maxInputChars={config.maxInputChars} samples={SAMPLES} localModes={config.localModes} />
+          <TelegraphOffice live={config.hasApiKey} maxInputChars={config.maxInputChars} samples={SAMPLES} localModes={config.localModes} modelCompressor={Boolean(config.compressorUrl)} browserModel={browserModel} />
           <WireSeam />
           <HowItWorks />
           <WireSeam />

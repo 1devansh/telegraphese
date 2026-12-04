@@ -135,6 +135,31 @@ function collect(text: string): Item[] {
   return items;
 }
 
+/**
+ * Character ranges of every must-never-change item in `text`: protected spans, rule words and
+ * phrases, ALL-CAPS tokens and capitalised names. A compressor that keeps every word touching
+ * one of these ranges passes checkInvariants for that text.
+ */
+export function mustKeepRanges(text: string): { start: number; end: number }[] {
+  const spans = protectedSpans(text);
+  const out: { start: number; end: number }[] = spans.map(({ start, end }) => ({ start, end }));
+  const masked = mask(text, spans);
+  for (const m of masked.matchAll(TOKEN)) {
+    const tok = m[0];
+    const start = m.index!;
+    const range = { start, end: start + tok.length };
+    if (ruleItems(tok).length > 0) {
+      out.push(range);
+      continue;
+    }
+    if (tok.length < 2 || !/^\p{Lu}/u.test(tok)) continue;
+    const caps = /^\p{Lu}[\p{Lu}\p{N}_]+$/u.test(tok);
+    if (caps || !isSentenceStart(masked, start)) out.push(range);
+  }
+  for (const { re } of PHRASE_RES) for (const m of masked.matchAll(re)) out.push({ start: m.index!, end: m.index! + m[0].length });
+  return out.sort((a, b) => a.start - b.start || a.end - b.end);
+}
+
 /** How often each key occurs in a rewrite, matched the same way the items were found. */
 function available(text: string, keys: Set<string>): Map<string, number> {
   const counts = new Map<string, number>();

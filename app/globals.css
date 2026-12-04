@@ -1145,6 +1145,13 @@ html.lenis body {
     inset 4px 0 0 var(--color-stamp),
     0 0 24px -8px rgb(179 50 31 / 0.7);
 }
+/* The one-time model download: a pasted paper strip, no animation. */
+.model-load {
+  background: var(--color-paper-deep);
+  color: var(--color-ink);
+  border: 1px dashed var(--color-rule);
+  border-radius: 2px;
+}
 
 /* ---------- Ticker machine ---------- */
 .ticker-housing {

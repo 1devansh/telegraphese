@@ -36,11 +36,26 @@ const OPERATOR: Record<Mode, string> = {
   verified: "Rules + Claude check \u00b7 2 calls",
 };
 
+const MODEL_OPERATOR: Record<Mode, string> = {
+  ...OPERATOR,
+  free: "Trained model \u00b7 free, 0 LLM calls",
+  verified: "Model + Claude check \u00b7 2 calls",
+};
+
+/** Which compressor wrote the telegraphese; null for Claude runs. */
+function compressorLine(r: PipelineResult["receipt"]): string | null {
+  if (r.compressor === "model") return `Compressor: Kiro-trained model${r.compressorModel ? ` (${r.compressorModel})` : ""}`;
+  if (r.compressor === "rules") return r.compressorFallback ? "Compressor: rules (model unavailable)" : "Compressor: rules";
+  return null;
+}
+
 /** R5 / R10.5: the stamped receipt. */
 export function Receipt({ result }: { result: PipelineResult }) {
   const r = result.receipt;
   const mode: Mode = result.mode ?? "claude";
   const estimated = r.tokensEstimated === true;
+  const operator = (r.compressor === "model" ? MODEL_OPERATOR : OPERATOR)[mode];
+  const compressor = compressorLine(r);
   const restored = result.segments.filter((s) => s.label !== "SAFE").length;
   const keptOriginal = result.segments.filter((s) => s.used === "original" && s.kind !== "verbatim").length;
   const count = useCountUp(r.percentSaved);
@@ -73,9 +88,10 @@ export function Receipt({ result }: { result: PipelineResult }) {
             {r.price ? ` at $${r.price.inputPerMTok} per 1M input tokens` : ""}
           </p>
           <p className="mt-1 font-mono text-[0.68rem] uppercase tracking-[0.18em] text-ink-soft">
-            Operator: {OPERATOR[mode]}
+            Operator: {operator}
             {estimated ? " \u00b7 tokens estimated" : ""}
           </p>
+          {compressor && <p className="mt-0.5 break-words font-mono text-[0.68rem] tracking-[0.06em] text-ink-soft">{compressor}</p>}
         </header>
 
         <div className="relative mt-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">

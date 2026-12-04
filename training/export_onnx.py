@@ -40,21 +40,36 @@ def export_with_torch(model_dir: str, onnx_dir: str) -> tuple[str, str | None]:
     from transformers import AutoModelForTokenClassification, AutoTokenizer
 
     tokenizer = AutoTokenizer.from_pretrained(model_dir)
-    model = AutoModelForTokenClassification.from_pretrained(model_dir).eval()
+    base = AutoModelForTokenClassification.from_pretrained(model_dir).eval()
+
+    class Logits(torch.nn.Module):
+        # Newer transformers models take keyword arguments only, so the tracer
+        # needs a wrapper that maps positional inputs to names.
+        def __init__(self, inner, names):
+            super().__init__()
+            self.inner = inner
+            self.names = names
+
+        def forward(self, *args):
+            return self.inner(**dict(zip(self.names, args))).logits
+
     sample = tokenizer(["Keep", "this", "word"], is_split_into_words=True, return_tensors="pt")
     names = [k for k in ("input_ids", "attention_mask", "token_type_ids") if k in sample]
+    model = Logits(base, names).eval()
     axes = {n: {0: "batch", 1: "sequence"} for n in names}
     axes["logits"] = {0: "batch", 1: "sequence"}
     fp32 = os.path.join(onnx_dir, "model.onnx")
-    torch.onnx.export(
-        model,
-        tuple(sample[n] for n in names),
-        fp32,
+    export_kwargs = dict(
         input_names=names,
         output_names=["logits"],
         dynamic_axes=axes,
         opset_version=14,
     )
+    try:
+        # The classic tracer: the newer dynamo exporter needs onnxscript.
+        torch.onnx.export(model, tuple(sample[n] for n in names), fp32, dynamo=False, **export_kwargs)
+    except TypeError:
+        torch.onnx.export(model, tuple(sample[n] for n in names), fp32, **export_kwargs)
     try:
         from onnxruntime.quantization import QuantType, quantize_dynamic
     except ImportError:

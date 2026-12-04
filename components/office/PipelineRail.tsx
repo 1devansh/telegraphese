@@ -18,7 +18,8 @@ const STATIONS = [
 
 const SPOKEN: Record<StationState, string> = { pending: "pending", active: "working", complete: "done", fault: "fault" };
 
-const SKIPPED_HINT = "skipped (rules mode)";
+const SKIPPED_HINT = "skipped (rule check instead)";
+const MODEL_HINT = "keep/drop model";
 
 function statesFor(progress: Progress, faultAt: number, skip: number): StationState[] {
   if (progress === "idle") return STATIONS.map(() => "pending");
@@ -36,10 +37,12 @@ type Props = {
   faultAt?: number;
   /** True when the run has no read-back stage (rules mode): that station is shown as skipped. */
   skipReadBack?: boolean;
+  /** True when the trained keep/drop model is (or was) the compressor for this run. */
+  modelRun?: boolean;
 };
 
 /** The pipeline as a wire between five brass terminals; the working station glows. */
-export function PipelineRail({ progress, faultAt = 0, skipReadBack = false }: Props) {
+export function PipelineRail({ progress, faultAt = 0, skipReadBack = false, modelRun = false }: Props) {
   const skip = skipReadBack ? STATIONS.findIndex((s) => s.stage === "readBack") : -1;
   const states = statesFor(progress, faultAt, skip);
   const activeRef = useRef<HTMLSpanElement | null>(null);
@@ -87,7 +90,7 @@ export function PipelineRail({ progress, faultAt = 0, skipReadBack = false }: Pr
                 {s.name}
                 <span className="sr-only">, {skipped ? "skipped" : SPOKEN[state]}</span>
               </span>
-              <span className="rail-hint">{skipped ? SKIPPED_HINT : s.hint}</span>
+              <span className="rail-hint">{skipped ? SKIPPED_HINT : modelRun && s.stage === "compress" ? MODEL_HINT : s.hint}</span>
               {state === "fault" && (
                 <span aria-hidden="true" className="rail-fault">
                   fault

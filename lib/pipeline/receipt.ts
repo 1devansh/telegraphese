@@ -11,9 +11,11 @@ export type ReceiptInput = {
   fidelityLabel?: string;
   compressor?: Receipt["compressor"];
   tokensEstimated?: boolean;
+  compressorModel?: string;
+  compressorFallback?: boolean;
 };
 
-export function buildReceipt({ model, price, tokens, labels, fidelityLabel, compressor, tokensEstimated }: ReceiptInput): Receipt {
+export function buildReceipt({ model, price, tokens, labels, fidelityLabel, compressor, tokensEstimated, compressorModel, compressorFallback }: ReceiptInput): Receipt {
   const saved = Math.max(0, tokens.original - tokens.final);
   const raw = tokens.original > 0 ? (saved / tokens.original) * 100 : 0;
   const percentSaved = Math.min(100, Math.max(0, Math.round(raw * 10) / 10));
@@ -33,6 +35,8 @@ export function buildReceipt({ model, price, tokens, labels, fidelityLabel, comp
     counts,
     fidelityLabel: fidelityLabel ?? `LLM-judged: ${counts.SAFE} of ${labels.length} segments SAFE`,
     ...(compressor ? { compressor } : {}),
+    ...(compressorModel ? { compressorModel } : {}),
+    ...(compressorFallback ? { compressorFallback } : {}),
     ...(tokensEstimated !== undefined ? { tokensEstimated } : {}),
   };
 }

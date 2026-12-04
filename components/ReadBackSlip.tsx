@@ -7,10 +7,12 @@ type Props = {
   busy: boolean;
   /** Rules mode: no read-back call is made; the offline rule check stands in. */
   skipped?: boolean;
+  /** The trained model compressed this run (rather than the rules). */
+  model?: boolean;
 };
 
 /** R10.3: the decoded text, printed on a second form. */
-export function ReadBackSlip({ segments, trailing, decoded, busy, skipped = false }: Props) {
+export function ReadBackSlip({ segments, trailing, decoded, busy, skipped = false, model = false }: Props) {
   const byId = new Map(decoded?.map((d) => [d.id, d.decoded]));
   const text = decoded
     ? segments
@@ -40,7 +42,7 @@ export function ReadBackSlip({ segments, trailing, decoded, busy, skipped = fals
       </header>
       {skipped ? (
         <p className="font-type text-ink-soft">
-          Skipped in rules mode: no read-back call is made. An offline rule check stands in, confirming that every number,
+          {model ? "Skipped in model mode" : "Skipped in rules mode"}: no read-back call is made. An offline rule check stands in, confirming that every number,
           negation, rule word, name, code span and link survived the rewrite.
         </p>
       ) : decoded ? (

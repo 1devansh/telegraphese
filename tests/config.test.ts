@@ -15,6 +15,10 @@ describe("config", () => {
       mcpAccessCode: null,
       localModes: false,
       freeRateLimitPerHour: 120,
+      compressorUrl: null,
+      compressorRate: 0.6,
+      compressorTimeoutMs: 45000,
+      browserModel: null,
     });
     expect(getConfig({ TELEGRAPHESE_MCP_LIVE: "OFF" }).mcpLive).toBe(false);
     for (const on of ["on", "TRUE", "1"]) expect(getConfig({ TELEGRAPHESE_LOCAL_MODES: on }).localModes).toBe(true);
@@ -31,6 +35,33 @@ describe("config", () => {
     });
     expect(c).toMatchObject({ model: "other-model", maxInputChars: 12000, rateLimitPerHour: 3, hasApiKey: false });
     expect(getConfig({ ANTHROPIC_API_KEY: "sk-ant-x" }).hasApiKey).toBe(true);
+  });
+});
+
+describe("compressor config", () => {
+  it("trims the URL, strips trailing slashes and treats blank as unset", () => {
+    expect(getConfig({ TELEGRAPHESE_COMPRESSOR_URL: "  https://x.hf.space/  " }).compressorUrl).toBe("https://x.hf.space");
+    expect(getConfig({ TELEGRAPHESE_COMPRESSOR_URL: "https://x.hf.space" }).compressorUrl).toBe("https://x.hf.space");
+    expect(getConfig({ TELEGRAPHESE_COMPRESSOR_URL: "   " }).compressorUrl).toBeNull();
+  });
+
+  it("clamps the rate to [0.3, 0.95] and ignores non-numbers", () => {
+    expect(getConfig({ TELEGRAPHESE_COMPRESSOR_RATE: "0.7" }).compressorRate).toBe(0.7);
+    expect(getConfig({ TELEGRAPHESE_COMPRESSOR_RATE: "0.1" }).compressorRate).toBe(0.3);
+    expect(getConfig({ TELEGRAPHESE_COMPRESSOR_RATE: "2" }).compressorRate).toBe(0.95);
+    expect(getConfig({ TELEGRAPHESE_COMPRESSOR_RATE: "abc" }).compressorRate).toBe(0.6);
+    expect(getConfig({ TELEGRAPHESE_COMPRESSOR_RATE: "" }).compressorRate).toBe(0.6);
+  });
+
+  it("reads the timeout and falls back on invalid values", () => {
+    expect(getConfig({ TELEGRAPHESE_COMPRESSOR_TIMEOUT_MS: "5000" }).compressorTimeoutMs).toBe(5000);
+    expect(getConfig({ TELEGRAPHESE_COMPRESSOR_TIMEOUT_MS: "-1" }).compressorTimeoutMs).toBe(45000);
+  });
+
+  it("reads the browser model id and turns it off when blank or malformed", () => {
+    expect(getConfig({ TELEGRAPHESE_BROWSER_MODEL: "  owner/model-name  " }).browserModel).toBe("owner/model-name");
+    expect(getConfig({ TELEGRAPHESE_BROWSER_MODEL: "" }).browserModel).toBeNull();
+    expect(getConfig({ TELEGRAPHESE_BROWSER_MODEL: "https://example.com/x" }).browserModel).toBeNull();
   });
 });
 

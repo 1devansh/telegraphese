@@ -6,7 +6,7 @@ import { readNdjson } from "@/lib/client/readNdjson";
 import { replayEvents } from "@/lib/client/replayFixture";
 import { emitWire } from "@/lib/client/wireBus";
 import { join } from "@/lib/sentences";
-import type { Mode, SampleFixture } from "@/lib/types";
+import type { BrowserModelInfo, Mode, SampleFixture } from "@/lib/types";
 import { AuditView } from "./AuditView";
 import { FinalMessage } from "./FinalMessage";
 import { formatInt } from "./format";
@@ -27,6 +27,10 @@ type Props = {
   samples: SampleFixture[];
   /** Server flag: offer the local compressor modes (rules, rules + Claude check). */
   localModes?: boolean;
+  /** Server flag: free and verified runs compress with the trained model (rules if it fails). */
+  modelCompressor?: boolean;
+  /** Server flag: the trained model runs in the visitor's browser for free and verified runs. */
+  browserModel?: BrowserModelInfo | null;
 };
 
 const REPLAY_GAP_MS = 650;
@@ -39,13 +43,16 @@ const NO_RESULT: Record<FixtureReason, string> = {
   live_error: "The live run failed.",
 };
 
-export function TelegraphOffice({ live, maxInputChars, samples, localModes = false }: Props) {
+export function TelegraphOffice({ live, maxInputChars, samples, localModes = false, modelCompressor = false, browserModel = null }: Props) {
   const [state, dispatch] = useReducer(officeReducer, initialOffice);
   const firstSample = samples[0];
   const [sampleId, setSampleId] = useState(firstSample?.id ?? "");
   const [text, setText] = useState(firstSample?.text ?? "");
   const [inputError, setInputError] = useState<string>();
   const [operatorMode, setOperatorMode] = useState<Mode>("claude");
+  const [modelLoad, setModelLoad] = useState<string | null>(null);
+  const [browserNote, setBrowserNote] = useState<string>();
+  const browser = localModes ? browserModel : null;
   const mode: Mode = localModes ? operatorMode : "claude";
   const runRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
@@ -92,6 +99,7 @@ export function TelegraphOffice({ live, maxInputChars, samples, localModes = fal
 
   async function send() {
     setInputError(undefined);
+    setBrowserNote(undefined);
     if (text.trim() === "") return setInputError("The telegram blank is empty.");
     if (text.length > maxInputChars) {
       return setInputError(`Telegram too long: the limit is ${formatInt(maxInputChars)} characters; yours is ${formatInt(text.length)}.`);
@@ -109,12 +117,37 @@ export function TelegraphOffice({ live, maxInputChars, samples, localModes = fal
     abortRef.current = abort;
     dispatch(mode === "claude" ? { type: "startLive", runId } : { type: "startLive", runId, runMode: mode });
 
+    // The trained model in the browser: free runs never call our API; verified runs send the compressed text.
+    let compressed: Record<string, string> | undefined;
+    if (browser && mode !== "claude") {
+      try {
+        // Lazy: transformers.js and the browser pipeline load only when this mode is used.
+        const { runInBrowser } = await import("@/lib/client/browserPipeline");
+        const out = await runInBrowser({
+          info: browser,
+          mode,
+          text,
+          onLoadLine: setModelLoad,
+          onEvent: (event) => dispatch({ type: "event", runId, event }),
+          current: () => runRef.current === runId,
+        });
+        if (runRef.current !== runId || !out.compressed) return;
+        compressed = out.compressed;
+      } catch (err) {
+        if (runRef.current !== runId) return;
+        console.error("[browser model]", err);
+        // Start the run over on the server so no half-finished browser events remain on the desk.
+        dispatch({ type: "startLive", runId, runMode: mode });
+        setBrowserNote("The compression model could not run in this browser, so the server compressed this message instead.");
+      }
+    }
+
     let res: Response;
     try {
       res = await fetch("/api/telegraph", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(mode === "claude" ? { text } : { text, mode }),
+        body: JSON.stringify(mode === "claude" ? { text } : compressed ? { text, mode, compressed } : { text, mode }),
         signal: abort.signal,
       });
     } catch {
@@ -161,6 +194,10 @@ export function TelegraphOffice({ live, maxInputChars, samples, localModes = fal
   const tapeText = split && state.compressed ? join(split.segments, split.trailing, (s) => state.compressed!.find((c) => c.id === s.id)?.compressed ?? s.text) : undefined;
   const started = state.status !== "idle" && !!split;
   const skipReadBack = readBackSkipped(state);
+  // Until the receipt says which compressor ran, assume the configured one for local runs.
+  const modelRun = state.result
+    ? state.result.receipt.compressor === "model"
+    : (modelCompressor || !!browser) && state.mode === "live" && !!state.runMode && state.runMode !== "claude";
 
   useEffect(() => {
     emitWire({ type: "stage", stage: progress });
@@ -185,7 +222,7 @@ export function TelegraphOffice({ live, maxInputChars, samples, localModes = fal
         </header>
 
         <div className="relative mt-8">
-          <PipelineRail progress={progress} faultAt={faultStation(state)} skipReadBack={skipReadBack} />
+          <PipelineRail progress={progress} faultAt={faultStation(state)} skipReadBack={skipReadBack} modelRun={modelRun} />
         </div>
 
         <div className="relative mt-10 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
@@ -197,6 +234,8 @@ export function TelegraphOffice({ live, maxInputChars, samples, localModes = fal
               maxInputChars={maxInputChars}
               live={live}
               localModes={localModes}
+              modelCompressor={modelCompressor}
+              browserModel={!!browser}
               mode={mode}
               busy={busy}
               inputError={inputError}
@@ -211,6 +250,16 @@ export function TelegraphOffice({ live, maxInputChars, samples, localModes = fal
               }}
               onSend={send}
             />
+            {modelLoad && (
+              <p role="status" className="model-load px-4 py-2.5 font-type text-sm">
+                {modelLoad}
+              </p>
+            )}
+            {browserNote && (
+              <p role="status" className="model-load px-4 py-2.5 text-sm">
+                {browserNote}
+              </p>
+            )}
             {state.mode === "fixture" && state.fixture && <ModeBanner {...state.fixture} />}
             {state.status === "error" && state.error && (
               <div role="alert" className="notice notice-fault px-4 py-3 text-sm text-cream">
@@ -233,6 +282,7 @@ export function TelegraphOffice({ live, maxInputChars, samples, localModes = fal
                     decoded={state.decoded}
                     busy={busy && !!state.compressed}
                     skipped={skipReadBack}
+                    model={modelRun}
                   />
                 )}
                 {(state.decoded || state.verdicts) && (

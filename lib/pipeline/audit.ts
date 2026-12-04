@@ -4,13 +4,9 @@ import { LlmError, type LlmProvider } from "../llm";
 import type { Segment, Verdict } from "../types";
 import { parseVerdicts } from "./parse";
 import { AUDIT_SCHEMA, AUDIT_SYSTEM, MAX_OUTPUT_TOKENS } from "./prompts";
+import { REASONS } from "./reasons";
 
-export const REASONS = {
-  verbatim: "Kept verbatim (code or markup)",
-  omitted: "Compressor returned no text; original kept",
-  emptyDecoded: "Read-back returned nothing",
-  judgeUnavailable: "Judge unavailable; original kept",
-} as const;
+export { REASONS };
 
 export type AuditInput = {
   segments: Segment[];

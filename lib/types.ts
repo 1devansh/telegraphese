@@ -30,6 +30,16 @@ export type Mode = "claude" | "free" | "verified";
 
 export type ModelPrice = { inputPerMTok: number; outputPerMTok: number };
 
+/** What the browser needs to run the trained compressor itself: no secrets, only public ids and the keep rate. */
+export type BrowserModelInfo = {
+  /** Hugging Face model id of the trained compressor. */
+  id: string;
+  /** Share of words to keep. */
+  rate: number;
+  /** The Claude model whose input price the receipt uses. */
+  pricedAs: string;
+};
+
 export type Receipt = {
   model: string;
   price: ModelPrice | null;
@@ -40,7 +50,11 @@ export type Receipt = {
   counts: Record<Label, number>;
   fidelityLabel: string;
   /** Who compressed the text. Missing (older fixtures) means "claude". */
-  compressor?: "claude" | "rules";
+  compressor?: "claude" | "rules" | "model";
+  /** The trained compressor's model id, when it compressed the text. */
+  compressorModel?: string;
+  /** True when the trained compressor was configured but failed, so the rules compressed instead. */
+  compressorFallback?: boolean;
   /** True when token counts are a local estimate, not Claude's counter. Missing means false. */
   tokensEstimated?: boolean;
 };

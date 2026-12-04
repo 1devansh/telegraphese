@@ -12,6 +12,10 @@ type Props = {
   live: boolean;
   /** Show the operator (compressor mode) toggle. */
   localModes: boolean;
+  /** The server compresses free and verified runs with the trained model. */
+  modelCompressor?: boolean;
+  /** The trained model runs in the visitor's browser for free and verified runs. */
+  browserModel?: boolean;
   mode: Mode;
   busy: boolean;
   inputError?: string;
@@ -21,15 +25,39 @@ type Props = {
   onSend: () => void;
 };
 
-const MODES: { id: Mode; label: string }[] = [
+const RULE_MODES: { id: Mode; label: string }[] = [
   { id: "claude", label: "Claude \u00b7 3 calls" },
   { id: "free", label: "Rules \u00b7 free, 0 calls" },
   { id: "verified", label: "Rules + Claude check \u00b7 2 calls" },
 ];
 
-function wireNote(live: boolean, mode: Mode): string {
+const MODEL_MODES: { id: Mode; label: string }[] = [
+  { id: "claude", label: "Claude \u00b7 3 calls" },
+  { id: "free", label: "Trained model \u00b7 free, 0 LLM calls" },
+  { id: "verified", label: "Model + Claude check \u00b7 2 calls" },
+];
+
+const BROWSER_MODES: { id: Mode; label: string }[] = [
+  { id: "claude", label: "Claude \u00b7 3 calls" },
+  { id: "free", label: "Trained model \u00b7 free, runs in your browser" },
+  { id: "verified", label: "Model + Claude check \u00b7 2 calls" },
+];
+
+function wireNote(live: boolean, mode: Mode, model: boolean, browser: boolean): string {
+  if (mode === "free" && browser) {
+    return "Browser wire: our compression model (trained on Kiro-labeled prompts) runs on this device, plus the offline rule check; nothing is sent to the office.";
+  }
+  if (mode === "free" && model) {
+    return "Model wire: our compression model (trained on Kiro-labeled prompts) plus the offline rule check; no LLM calls. First run may take ~30 s while the model wakes.";
+  }
   if (mode === "free") return "Rules wire: local compressor and rule check, no model calls, about a second.";
   if (!live) return "Live wire down on this server. Samples play recorded runs.";
+  if (mode === "verified" && browser) {
+    return "Live wire: our compression model runs on this device, then two model calls to read back and audit.";
+  }
+  if (mode === "verified" && model) {
+    return "Live wire: our compression model and the rule check, then two model calls to read back and audit. First run may take ~30 s while the model wakes.";
+  }
   if (mode === "verified") return "Live wire: local compressor, then two model calls to read back and audit.";
   return "Live wire: three model calls, about a minute.";
 }
@@ -42,6 +70,8 @@ export function TelegramBlank({
   maxInputChars,
   live,
   localModes,
+  modelCompressor = false,
+  browserModel = false,
   mode,
   busy,
   inputError,
@@ -126,7 +156,7 @@ export function TelegramBlank({
           <fieldset className="mt-3 grid gap-2">
             <legend className="mb-2 font-mono text-[0.72rem] font-medium uppercase tracking-[0.18em] text-ink">Operator</legend>
             <div className="operator-toggle">
-              {MODES.map((m) => (
+              {(browserModel ? BROWSER_MODES : modelCompressor ? MODEL_MODES : RULE_MODES).map((m) => (
                 <label key={m.id} className="operator-option">
                   <input
                     type="radio"
@@ -170,7 +200,7 @@ export function TelegramBlank({
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-rule pt-5">
           <p className="max-w-[34ch] text-sm text-ink-soft">
-            {wireNote(live, mode)}
+            {wireNote(live, mode, modelCompressor, browserModel)}
           </p>
           <button type="submit" disabled={busy} className="btn-send">
             {busy ? (
