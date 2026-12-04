@@ -1,4 +1,4 @@
-/* Story sections: CostStory, HowItWorks, HonestNumbers, FinalCta.
+/* Story sections: CostStory, HowItWorks, ConnectWire, HonestNumbers, FinalCta.
    Markup is the final state; GSAP sets start states only when motion is allowed. */
 
 /* ---------- CostStory (#story) ---------- */
@@ -275,4 +275,145 @@
     animation: none !important;
     opacity: 0.6;
   }
+}
+
+/* ---------- ConnectWire (#wire): the private-line terminal plate and order slips ---------- */
+.cw-plate {
+  position: relative;
+  border: 1px solid var(--color-walnut-edge);
+  border-radius: 2px;
+  background:
+    linear-gradient(180deg, rgb(201 162 74 / 0.08), transparent 70%),
+    var(--color-walnut);
+  padding: 1.5rem 1.25rem;
+  box-shadow:
+    inset 0 1px 0 rgb(236 210 140 / 0.12),
+    0 24px 48px -24px rgb(0 0 0 / 0.9);
+}
+@media (min-width: 640px) {
+  .cw-plate {
+    padding: 2rem 2.25rem;
+  }
+}
+.cw-plate-label {
+  display: inline-block;
+  border: 1px solid rgb(201 162 74 / 0.6);
+  padding: 0.2rem 0.6rem;
+  font-size: 0.7rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-brass);
+}
+.cw-url {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.05rem, 2.6vw, 1.75rem);
+  line-height: 1.3;
+  color: var(--color-cream);
+}
+.cw-copy {
+  flex-shrink: 0;
+  align-self: flex-start;
+  min-width: 5.5rem;
+  border-radius: 2px;
+  padding: 0.45rem 0.9rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  transition:
+    border-color 300ms var(--ease-out-expo),
+    color 300ms var(--ease-out-expo),
+    box-shadow 300ms var(--ease-out-expo);
+}
+@media (min-width: 640px) {
+  .cw-copy-dark {
+    align-self: center;
+  }
+}
+.cw-copy-dark {
+  border: 1px solid var(--color-brass);
+  color: var(--color-cream);
+}
+.cw-copy-dark:hover,
+.cw-copy-dark:focus-visible,
+.cw-copy-dark[data-done="true"] {
+  border-color: var(--color-spectral);
+  color: var(--color-spectral);
+  box-shadow: 0 0 18px -4px rgb(126 242 224 / 0.5);
+}
+.cw-copy-paper {
+  border: 1px solid var(--color-ink-soft);
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+.cw-copy-paper:hover,
+.cw-copy-paper:focus-visible,
+.cw-copy-paper[data-done="true"] {
+  border-color: var(--color-spectral-deep);
+  color: var(--color-ink);
+  box-shadow: inset 0 0 0 1px var(--color-spectral-deep);
+}
+.cw-slip {
+  padding: 1.5rem 1.25rem;
+}
+@media (min-width: 640px) {
+  .cw-slip {
+    padding: 1.75rem 2rem;
+  }
+}
+.cw-slip-title {
+  border-bottom: 1px solid var(--color-rule);
+  padding-bottom: 0.6rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--color-ink-soft);
+}
+.cw-slip-text {
+  margin-top: 1rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--color-ink);
+}
+.cw-inline {
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+.cw-code {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  border: 1px dashed var(--color-rule);
+  background: var(--color-paper-deep);
+  padding: 0.9rem 1rem;
+}
+.cw-code pre {
+  min-width: 0;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--color-ink);
+}
+@media (min-width: 640px) {
+  .cw-code {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+  .cw-code pre {
+    flex: 1;
+  }
+}
+.cw-tool {
+  border-top: 1px solid var(--color-walnut-edge);
+  padding: 1rem 0;
+}
+.cw-tool:last-child {
+  border-bottom: 1px solid var(--color-walnut-edge);
 }

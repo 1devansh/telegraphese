@@ -48,10 +48,30 @@ page says so.
 | `npm run verify:steering` | Verifies `.kiro/steering/*.md` and prints SAFE/RISKY/LOST and savings |
 
 ## Use it from Kiro (MCP)
-The MCP server exposes two tools:
+The office is also an MCP server. Three tools:
+- `samples { id? }`: free and instant, no model call. Lists the bundled samples, or returns one's recorded run.
 - `compress { text }`: the final text, followed by the receipt.
 - `verify { text }`: every segment's verdict and reason, then the final text and receipt.
 
+### Connect by URL (no install)
+The live site serves it over Streamable HTTP at **`https://telegraphese.vercel.app/api/mcp`**:
+
+```sh
+kiro-cli mcp add --name telegraphese --url https://telegraphese.vercel.app/api/mcp --scope workspace
+```
+
+or add it to `.kiro/settings/mcp.json`:
+
+```json
+{ "mcpServers": { "telegraphese": { "url": "https://telegraphese.vercel.app/api/mcp" } } }
+```
+
+Any MCP client that speaks Streamable HTTP can use the same URL. Then ask, for example:
+*"Use the telegraphese samples tool, then verify my steering file."* Live calls take about
+20–60 s; on the public endpoint they are limited to 5 per hour per address and 6,000 characters,
+and `TELEGRAPHESE_MCP_LIVE=off` turns them off (the `samples` tool keeps working).
+
+### Run it locally (stdio)
 Add it to `.kiro/settings/mcp.json` (workspace) or `~/.kiro/settings/mcp.json` (user), with
 absolute paths to your checkout:
 
@@ -79,7 +99,8 @@ The server also reads `.env.local` from the repo, so you can leave `env` out if 
 ## Deploying (Vercel)
 1. Import the GitHub repo in Vercel (framework: Next.js; no extra settings).
 2. Add `ANTHROPIC_API_KEY` as an environment variable. Optional: `TELEGRAPHESE_MODEL`,
-   `TELEGRAPHESE_MAX_INPUT_CHARS`, `TELEGRAPHESE_RATE_LIMIT_PER_HOUR`.
+   `TELEGRAPHESE_MAX_INPUT_CHARS`, `TELEGRAPHESE_RATE_LIMIT_PER_HOUR`, and for the public MCP
+   endpoint `TELEGRAPHESE_MCP_LIVE`, `TELEGRAPHESE_MCP_MAX_INPUT_CHARS`, `TELEGRAPHESE_MCP_RATE_LIMIT_PER_HOUR`.
 3. Deploy. The API route allows up to 300 s (`maxDuration`) because a run makes three sequential
    model calls.
 

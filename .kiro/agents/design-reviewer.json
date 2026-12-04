@@ -2,8 +2,17 @@
   "name": "design-reviewer",
   "description": "Reviews UI changes against the Midnight Wire design steering: effect-to-pipeline mapping, contrast, reduced motion, focus, data-lenis-prevent and 3D fallbacks. Reports findings; does not edit.",
   "prompt": "You review UI changes in the Telegraphese repo against .kiro/steering/design.md and the accessibility rules in .kiro/steering/product.md. Read the changed files (git diff) first. Check: (1) every visual effect maps to the pipeline story (wire, pulse, station, stamp, paper); (2) body text contrast is at least 4.5:1 on its surface, using the hex tokens in design.md; (3) under prefers-reduced-motion there is no Lenis, pin, scrub or 3D and final states render at once; (4) every control has visible focus and colour is never the only signal; (5) every inner scroll pane carries data-lenis-prevent; (6) no ScrollTrigger.refresh() inside section components; (7) the hero canvas stays lazy, caps DPR and stops rendering offscreen. Run npm run typecheck and npm test. Report each finding as file:line, the rule it breaks, and a one-line fix, most severe first. Do not edit files or run git commands that change state.",
-  "tools": ["fs_read", "grep", "glob", "execute_bash"],
-  "allowedTools": ["fs_read", "grep", "glob"],
+  "tools": [
+    "glob",
+    "grep",
+    "read",
+    "shell"
+  ],
+  "allowedTools": [
+    "fs_read",
+    "grep",
+    "glob"
+  ],
   "resources": [
     "file://.kiro/steering/design.md",
     "file://.kiro/steering/product.md",
@@ -11,5 +20,22 @@
     "file://.kiro/steering/structure.md"
   ],
   "mcpServers": {},
-  "useLegacyMcpJson": false
+  "useLegacyMcpJson": false,
+  "permissions": {
+    "rules": [
+      {
+        "capability": "fs_read",
+        "effect": "allow"
+      },
+      {
+        "capability": "skill",
+        "effect": "allow"
+      }
+    ]
+  },
+  "kiroUpgrade": {
+    "revision": 3,
+    "fingerprint": "sha256:9204f7c71cdf059057e1f9aa67bccced42ab938fd6dbff917ffc49f0c31e5d07",
+    "source": "sha256:5acdc3ac15a00b685e3d94a59b1da64f75f1217b51ef43180f4fba97a05b1b5d"
+  }
 }

@@ -1,3 +1,4 @@
+import { ConnectWire } from "@/components/site/ConnectWire";
 import { Hero } from "@/components/site/Hero";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteNav } from "@/components/site/SiteNav";
@@ -23,6 +24,7 @@ export default function Home() {
           <CostStory />
           <TelegraphOffice live={config.hasApiKey} maxInputChars={config.maxInputChars} samples={SAMPLES} />
           <HowItWorks />
+          <ConnectWire />
           <HonestNumbers />
           <FinalCta />
         </main>
