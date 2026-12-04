@@ -152,6 +152,11 @@ export function SiteNav() {
       </a>
       <nav aria-label="Main" className="mx-auto flex h-16 max-w-[88rem] items-center justify-between gap-3 px-4 sm:gap-6 sm:px-6 lg:px-10">
         <a href="#top" onClick={go("top")} className="flex min-w-0 items-center gap-2 text-cream sm:gap-3">
+          <svg aria-hidden="true" viewBox="26 40 206 172" className="h-6 w-auto shrink-0 sm:h-7" focusable="false">
+            <rect x="26" y="40" width="176" height="44" rx="22" fill="currentColor" />
+            <rect x="92" y="60" width="44" height="150" fill="currentColor" />
+            <circle cx="206" cy="184" r="26" fill="var(--color-spectral)" />
+          </svg>
           <span className="font-display text-xl italic leading-none sm:text-2xl tracking-tight">Telegraphese</span>
           <WireGlyph />
         </a>
