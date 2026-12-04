@@ -1,0 +1,9 @@
+# Only for train.py, evaluate.py (model rows), compress_model.py and export_onnx.py.
+# The scripts in training/scripts/ use the Python standard library only.
+# Kaggle GPU notebooks already include everything except optimum.
+transformers>=4.40
+datasets>=2.19
+torch>=2.2
+accelerate>=0.30
+scikit-learn>=1.4
+optimum[onnxruntime]>=1.19

@@ -20,3 +20,8 @@ npm-debug.log*
 Thumbs.db
 
 # NOTE: never ignore .kiro/ — the hackathon requires it in the repo.
+
+# training artifacts (the data/*.jsonl splits stay tracked)
+training/out/
+training/**/__pycache__/
+*.onnx
