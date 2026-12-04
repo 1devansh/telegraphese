@@ -1,3 +1,5 @@
+<p align="center"><img src="brand/readme-header.png" alt="Telegraphese: every word costs, send fewer." width="100%"></p>
+
 # Telegraphese
 
 **A telegraph office for your prompts. Pay per word, like 1866, and get every message read back.**
