@@ -1,0 +1,276 @@
+{
+  "synthetic": false,
+  "model": "claude-opus-5-5",
+  "text": "# Code style for the payments service\n\nThese are the conventions that we would like every contributor to follow when they write code for this repository. Please read them carefully before you open your first pull request.\n\n## TypeScript\n- Use strict mode. The `any` type is not allowed, except in test files.\n- Prefer `type` aliases over `interface`, unless you are extending a third-party type.\n- Every exported function must have an explicit return type.\n- Money is always stored as an integer number of cents, never as a floating point number.\n\n## Errors\n- Throw `PaymentError` with one of the codes in `src/errors.ts`; do not throw plain strings.\n- Log errors with `logger.error()` and include the `requestId`, but never log card numbers, CVV codes, or full email addresses.\n\n## Tests\n- Every bug fix should come with a regression test that fails without the fix.\n- Integration tests must run against the sandbox API at https://sandbox.payments.example and must not hit production.\n\n## Pull requests\n- Keep pull requests under roughly 400 changed lines where possible, as smaller changes are much easier to review.\n- At least one approval from the `@payments-core` team is required before merging.\n",
+  "responses": {
+    "compress": [
+      {
+        "segments": [
+          {
+            "id": 1,
+            "compressed": "Payments service code style"
+          },
+          {
+            "id": 2,
+            "compressed": "Conventions all contributors follow for this repo."
+          },
+          {
+            "id": 3,
+            "compressed": "Read carefully before first pull request."
+          },
+          {
+            "id": 4,
+            "compressed": "TypeScript"
+          },
+          {
+            "id": 5,
+            "compressed": "Use strict mode. No `any` type, except test files."
+          },
+          {
+            "id": 6,
+            "compressed": "Prefer `type` aliases over `interface`, unless extending third-party type."
+          },
+          {
+            "id": 7,
+            "compressed": "Exported functions must have explicit return type."
+          },
+          {
+            "id": 8,
+            "compressed": "Money always stored as integer cents, never floating point."
+          },
+          {
+            "id": 9,
+            "compressed": "Errors"
+          },
+          {
+            "id": 10,
+            "compressed": "Throw `PaymentError` with code from `src/errors.ts`; don't throw plain strings."
+          },
+          {
+            "id": 11,
+            "compressed": "Log errors via `logger.error()` with `requestId`; never log card numbers, CVV codes, full email addresses."
+          },
+          {
+            "id": 12,
+            "compressed": "Tests"
+          },
+          {
+            "id": 13,
+            "compressed": "Bug fixes should include regression test failing without fix."
+          },
+          {
+            "id": 14,
+            "compressed": "Integration tests must use sandbox API https://sandbox.payments.example; must not hit production."
+          },
+          {
+            "id": 15,
+            "compressed": "Pull requests"
+          },
+          {
+            "id": 16,
+            "compressed": "Keep PRs under ~400 changed lines where possible; smaller easier to review."
+          },
+          {
+            "id": 17,
+            "compressed": "Merging requires at least one `@payments-core` approval."
+          }
+        ]
+      }
+    ],
+    "readBack": [
+      {
+        "segments": [
+          {
+            "id": 1,
+            "decoded": "Payments service code style"
+          },
+          {
+            "id": 2,
+            "decoded": "These are the conventions that all contributors follow for this repo."
+          },
+          {
+            "id": 3,
+            "decoded": "Read them carefully before your first pull request."
+          },
+          {
+            "id": 4,
+            "decoded": "TypeScript"
+          },
+          {
+            "id": 5,
+            "decoded": "Use strict mode. Do not use the `any` type, except in test files."
+          },
+          {
+            "id": 6,
+            "decoded": "Prefer `type` aliases over `interface`, unless you are extending a third-party type."
+          },
+          {
+            "id": 7,
+            "decoded": "Exported functions must have an explicit return type."
+          },
+          {
+            "id": 8,
+            "decoded": "Money is always stored as integer cents, never as floating point."
+          },
+          {
+            "id": 9,
+            "decoded": "Errors"
+          },
+          {
+            "id": 10,
+            "decoded": "Throw `PaymentError` with a code from `src/errors.ts`; do not throw plain strings."
+          },
+          {
+            "id": 11,
+            "decoded": "Log errors via `logger.error()` with the `requestId`. Never log card numbers, CVV codes, or full email addresses."
+          },
+          {
+            "id": 12,
+            "decoded": "Tests"
+          },
+          {
+            "id": 13,
+            "decoded": "Bug fixes should include a regression test that fails without the fix."
+          },
+          {
+            "id": 14,
+            "decoded": "Integration tests must use the sandbox API at https://sandbox.payments.example; they must not hit production."
+          },
+          {
+            "id": 15,
+            "decoded": "Pull requests"
+          },
+          {
+            "id": 16,
+            "decoded": "Keep PRs under about 400 changed lines where possible, because smaller PRs are easier to review."
+          },
+          {
+            "id": 17,
+            "decoded": "Merging requires at least one approval from `@payments-core`."
+          }
+        ]
+      }
+    ],
+    "audit": [
+      {
+        "verdicts": [
+          {
+            "id": 1,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 2,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 3,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 4,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 5,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 6,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 7,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 8,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 9,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 10,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 11,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 12,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 13,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 14,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 15,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 16,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 17,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          }
+        ]
+      }
+    ]
+  },
+  "tokens": {
+    "Conventions all contributors follow for this repo.": 23,
+    "Code style for the payments service": 16,
+    "Please read them carefully before you open your first pull request.": 24,
+    "Payments service code style": 14,
+    "These are the conventions that we would like every contributor to follow when they write code for this repository.": 34,
+    "Use strict mode. The `any` type is not allowed, except in test files.": 31,
+    "Prefer `type` aliases over `interface`, unless you are extending a third-party type.": 36,
+    "Read carefully before first pull request.": 19,
+    "Use strict mode. No `any` type, except test files.": 25,
+    "Prefer `type` aliases over `interface`, unless extending third-party type.": 33,
+    "Every exported function must have an explicit return type.": 22,
+    "Money always stored as integer cents, never floating point.": 24,
+    "Exported functions must have explicit return type.": 21,
+    "Throw `PaymentError` with one of the codes in `src/errors.ts`; do not throw plain strings.": 44,
+    "Throw `PaymentError` with code from `src/errors.ts`; don't throw plain strings.": 40,
+    "Log errors with `logger.error()` and include the `requestId`, but never log card numbers, CVV codes, or full email addresses.": 50,
+    "Log errors via `logger.error()` with `requestId`; never log card numbers, CVV codes, full email addresses.": 46,
+    "Every bug fix should come with a regression test that fails without the fix.": 29,
+    "Bug fixes should include regression test failing without fix.": 25,
+    "Money is always stored as an integer number of cents, never as a floating point number.": 31,
+    "Integration tests must use sandbox API https://sandbox.payments.example; must not hit production.": 38,
+    "Integration tests must run against the sandbox API at https://sandbox.payments.example and must not hit production.": 41,
+    "Keep pull requests under roughly 400 changed lines where possible, as smaller changes are much easier to review.": 43,
+    "Keep PRs under ~400 changed lines where possible; smaller easier to review.": 35,
+    "At least one approval from the `@payments-core` team is required before merging.": 29,
+    "Merging requires at least one `@payments-core` approval.": 26,
+    "# Code style for the payments service\n\nThese are the conventions that we would like every contributor to follow when they write code for this repository. Please read them carefully before you open your first pull request.\n\n## TypeScript\n- Use strict mode. The `any` type is not allowed, except in test files.\n- Prefer `type` aliases over `interface`, unless you are extending a third-party type.\n- Every exported function must have an explicit return type.\n- Money is always stored as an integer number of cents, never as a floating point number.\n\n## Errors\n- Throw `PaymentError` with one of the codes in `src/errors.ts`; do not throw plain strings.\n- Log errors with `logger.error()` and include the `requestId`, but never log card numbers, CVV codes, or full email addresses.\n\n## Tests\n- Every bug fix should come with a regression test that fails without the fix.\n- Integration tests must run against the sandbox API at https://sandbox.payments.example and must not hit production.\n\n## Pull requests\n- Keep pull requests under roughly 400 changed lines where possible, as smaller changes are much easier to review.\n- At least one approval from the `@payments-core` team is required before merging.\n": 380,
+    "# Payments service code style\n\nConventions all contributors follow for this repo. Read carefully before first pull request.\n\n## TypeScript\n- Use strict mode. No `any` type, except test files.\n- Prefer `type` aliases over `interface`, unless extending third-party type.\n- Exported functions must have explicit return type.\n- Money always stored as integer cents, never floating point.\n\n## Errors\n- Throw `PaymentError` with code from `src/errors.ts`; don't throw plain strings.\n- Log errors via `logger.error()` with `requestId`; never log card numbers, CVV codes, full email addresses.\n\n## Tests\n- Bug fixes should include regression test failing without fix.\n- Integration tests must use sandbox API https://sandbox.payments.example; must not hit production.\n\n## Pull requests\n- Keep PRs under ~400 changed lines where possible; smaller easier to review.\n- Merging requires at least one `@payments-core` approval.\n": 319
+  }
+}

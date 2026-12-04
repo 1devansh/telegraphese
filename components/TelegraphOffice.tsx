@@ -27,6 +27,7 @@ const REPLAY_GAP_MS = 650;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 const NO_RESULT: Record<FixtureReason, string> = {
+  sample: "This sample has no recorded run.",
   no_key: "Live wire down: this server has no API key, so only the samples can run (from recorded results).",
   rate_limited: "The office is busy: the hourly limit for live runs was reached.",
   live_error: "The live run failed.",
@@ -90,6 +91,8 @@ export function TelegraphOffice({ live, maxInputChars, samples }: Props) {
     const sample = samples.find((s) => s.id === sampleId && s.text === text);
     abortRef.current?.abort();
     if (!live) return fallback(sample, "no_key");
+    // Unedited samples replay their recorded run: same result, instant, and no paid call.
+    if (sample?.recorded) return void (await replay(sample, "sample"));
 
     const runId = ++runRef.current;
     const abort = new AbortController();

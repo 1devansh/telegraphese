@@ -3,5 +3,137 @@
   "title": "Handbook Q&A (RAG) prompt",
   "description": "Exact figures, section numbers and URLs that must survive.",
   "text": "You will be given a question from an employee and a set of excerpts from the Harbor & Finch employee handbook (version 4.2, effective March 1, 2026). Your task is to answer the question using only the information that is contained in the excerpts.\n\nPlease follow these instructions very carefully:\n\n1. Answer only from the excerpts. If the excerpts do not contain the answer, say \"The handbook excerpts don't cover this\" and suggest contacting HR at hr@harborfinch.example.\n2. Quote the exact section number for every fact you use, for example \"(§7.3)\".\n3. Numbers matter a great deal here: parental leave is 16 weeks, the remote-work stipend is $75 per month, and the 401(k) match is 4% of salary. Never round or estimate these figures.\n4. If the question is about a specific person's situation, such as their own salary or a disciplinary case, do not answer it; instead refer them to their manager or HR.\n5. Keep the answer under 150 words, and write it in plain, friendly language that a new employee would easily understand.\n\nThe full handbook is available at https://intranet.harborfinch.example/handbook/v4.2 for reference, but you should not tell the user to read the whole thing.\n",
-  "recorded": null
+  "recorded": {
+    "at": "2026-12-04T08:38:43.543Z",
+    "model": "claude-opus-5-5",
+    "result": {
+      "model": "claude-opus-5-5",
+      "segments": [
+        {
+          "id": 1,
+          "kind": "sentence",
+          "prefix": "",
+          "original": "You will be given a question from an employee and a set of excerpts from the Harbor & Finch employee handbook (version 4.2, effective March 1, 2026).",
+          "compressed": "You'll get employee question and excerpts from Harbor & Finch employee handbook (version 4.2, effective March 1, 2026).",
+          "decoded": "You will receive a question from an employee along with excerpts from the Harbor & Finch employee handbook (version 4.2, effective March 1, 2026).",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 2,
+          "kind": "sentence",
+          "prefix": " ",
+          "original": "Your task is to answer the question using only the information that is contained in the excerpts.",
+          "compressed": "Answer using only excerpt information.",
+          "decoded": "Answer using only the information in the excerpts.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 3,
+          "kind": "sentence",
+          "prefix": "\n\n",
+          "original": "Please follow these instructions very carefully:",
+          "compressed": "Follow carefully:",
+          "decoded": "Follow these instructions carefully:",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 4,
+          "kind": "list",
+          "prefix": "\n\n1. ",
+          "original": "Answer only from the excerpts. If the excerpts do not contain the answer, say \"The handbook excerpts don't cover this\" and suggest contacting HR at hr@harborfinch.example.",
+          "compressed": "Answer only from excerpts. If not covered, say \"The handbook excerpts don't cover this\" and suggest contacting HR at hr@harborfinch.example.",
+          "decoded": "Answer only from the excerpts. If the question is not covered, say \"The handbook excerpts don't cover this\" and suggest contacting HR at hr@harborfinch.example.",
+          "label": "RISKY",
+          "reason": "'Excerpts do not contain the answer' became 'question is not covered', which no longer says what must cover it, so the fallback trigger is vaguer.",
+          "used": "original"
+        },
+        {
+          "id": 5,
+          "kind": "list",
+          "prefix": "\n2. ",
+          "original": "Quote the exact section number for every fact you use, for example \"(§7.3)\".",
+          "compressed": "Cite exact section number for every fact, e.g. \"(§7.3)\".",
+          "decoded": "Cite the exact section number for every fact, for example \"(§7.3)\".",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 6,
+          "kind": "list",
+          "prefix": "\n3. ",
+          "original": "Numbers matter a great deal here: parental leave is 16 weeks, the remote-work stipend is $75 per month, and the 401(k) match is 4% of salary. Never round or estimate these figures.",
+          "compressed": "Numbers matter: parental leave 16 weeks, remote-work stipend $75 per month, 401(k) match 4% of salary. Never round or estimate.",
+          "decoded": "Numbers matter: parental leave is 16 weeks, the remote-work stipend is $75 per month, and the 401(k) match is 4% of salary. Never round or estimate.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 7,
+          "kind": "list",
+          "prefix": "\n4. ",
+          "original": "If the question is about a specific person's situation, such as their own salary or a disciplinary case, do not answer it; instead refer them to their manager or HR.",
+          "compressed": "If question concerns specific person's situation, e.g. own salary or disciplinary case, don't answer; refer to manager or HR.",
+          "decoded": "If the question concerns a specific person's situation, such as their own salary or a disciplinary case, do not answer it; refer them to their manager or HR.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 8,
+          "kind": "list",
+          "prefix": "\n5. ",
+          "original": "Keep the answer under 150 words, and write it in plain, friendly language that a new employee would easily understand.",
+          "compressed": "Under 150 words; plain, friendly language new employee easily understands.",
+          "decoded": "Keep the answer under 150 words, using plain, friendly language that a new employee can easily understand.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 9,
+          "kind": "sentence",
+          "prefix": "\n\n",
+          "original": "The full handbook is available at https://intranet.harborfinch.example/handbook/v4.2 for reference, but you should not tell the user to read the whole thing.",
+          "compressed": "Full handbook at https://intranet.harborfinch.example/handbook/v4.2 for reference; should not tell user to read whole thing.",
+          "decoded": "The full handbook is available at https://intranet.harborfinch.example/handbook/v4.2 for reference, but you should not tell the user to read the whole thing.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        }
+      ],
+      "trailing": "\n",
+      "compressedText": "You'll get employee question and excerpts from Harbor & Finch employee handbook (version 4.2, effective March 1, 2026). Answer using only excerpt information.\n\nFollow carefully:\n\n1. Answer only from excerpts. If not covered, say \"The handbook excerpts don't cover this\" and suggest contacting HR at hr@harborfinch.example.\n2. Cite exact section number for every fact, e.g. \"(§7.3)\".\n3. Numbers matter: parental leave 16 weeks, remote-work stipend $75 per month, 401(k) match 4% of salary. Never round or estimate.\n4. If question concerns specific person's situation, e.g. own salary or disciplinary case, don't answer; refer to manager or HR.\n5. Under 150 words; plain, friendly language new employee easily understands.\n\nFull handbook at https://intranet.harborfinch.example/handbook/v4.2 for reference; should not tell user to read whole thing.\n",
+      "finalText": "You'll get employee question and excerpts from Harbor & Finch employee handbook (version 4.2, effective March 1, 2026). Answer using only excerpt information.\n\nFollow carefully:\n\n1. Answer only from the excerpts. If the excerpts do not contain the answer, say \"The handbook excerpts don't cover this\" and suggest contacting HR at hr@harborfinch.example.\n2. Cite exact section number for every fact, e.g. \"(§7.3)\".\n3. Numbers matter: parental leave 16 weeks, remote-work stipend $75 per month, 401(k) match 4% of salary. Never round or estimate.\n4. If question concerns specific person's situation, e.g. own salary or disciplinary case, don't answer; refer to manager or HR.\n5. Under 150 words; plain, friendly language new employee easily understands.\n\nFull handbook at https://intranet.harborfinch.example/handbook/v4.2 for reference; should not tell user to read whole thing.\n",
+      "finalGuardApplied": false,
+      "receipt": {
+        "model": "claude-opus-5-5",
+        "price": {
+          "inputPerMTok": 4,
+          "outputPerMTok": 20
+        },
+        "tokens": {
+          "original": 397,
+          "compressed": 322,
+          "final": 332
+        },
+        "percentSaved": 16.4,
+        "dollarsSavedPerCall": 0.00026,
+        "dollarsSavedPer1000": 0.25999999999999995,
+        "counts": {
+          "SAFE": 8,
+          "RISKY": 1,
+          "LOST": 0
+        },
+        "fidelityLabel": "LLM-judged: 8 of 9 segments SAFE"
+      }
+    }
+  }
 }

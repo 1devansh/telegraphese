@@ -2,6 +2,7 @@ import type { FixtureReason } from "@/lib/client/officeReducer";
 import { formatDate } from "./format";
 
 const REASONS: Record<FixtureReason, string> = {
+  sample: "this is an unedited sample; change any word to send it live",
   no_key: "this server has no API key",
   rate_limited: "the hourly limit for live runs was reached",
   live_error: "the live run failed",

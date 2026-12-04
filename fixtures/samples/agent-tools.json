@@ -3,5 +3,181 @@
   "title": "Research agent with tools",
   "description": "Tool signatures, numbered rules and a JSON code block.",
   "text": "You are an autonomous research agent with access to the tools described below. Your job is to answer the user's question by gathering evidence, and you should think carefully about which tool is the most appropriate one to use at each step.\n\n## Tools\n- `search_web(query)` returns up to 10 results. You should use it for anything that might have changed after 2025.\n- `fetch_page(url)` returns the page text, truncated to 20,000 characters.\n- `run_python(code)` runs code in a sandbox with no network access and a 30-second time limit.\n\n## Rules\n1. Never call `fetch_page` on a URL that you have not first seen in a `search_web` result.\n2. Make at most 8 tool calls in total before you give your final answer.\n3. If two sources disagree, you must cite both and explain the disagreement rather than picking one.\n4. Do not run code that writes files outside `/tmp`.\n\nWhen you are finished, please reply using exactly this JSON shape, and do not include any other text before or after it:\n\n```json\n{\n  \"answer\": \"string\",\n  \"sources\": [\"url\"],\n  \"confidence\": \"low | medium | high\"\n}\n```\n",
-  "recorded": null
+  "recorded": {
+    "at": "2026-12-04T08:38:05.754Z",
+    "model": "claude-opus-5-5",
+    "result": {
+      "model": "claude-opus-5-5",
+      "segments": [
+        {
+          "id": 1,
+          "kind": "sentence",
+          "prefix": "",
+          "original": "You are an autonomous research agent with access to the tools described below.",
+          "compressed": "Autonomous research agent; tools below.",
+          "decoded": "You are an autonomous research agent, and the tools available to you are listed below.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 2,
+          "kind": "sentence",
+          "prefix": " ",
+          "original": "Your job is to answer the user's question by gathering evidence, and you should think carefully about which tool is the most appropriate one to use at each step.",
+          "compressed": "Answer user's question by gathering evidence; should choose most appropriate tool each step.",
+          "decoded": "Answer the user's question by gathering evidence. At each step, you should choose the most appropriate tool.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 3,
+          "kind": "heading",
+          "prefix": "\n\n## ",
+          "original": "Tools",
+          "compressed": "Tools",
+          "decoded": "Tools",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "original"
+        },
+        {
+          "id": 4,
+          "kind": "list",
+          "prefix": "\n- ",
+          "original": "`search_web(query)` returns up to 10 results. You should use it for anything that might have changed after 2025.",
+          "compressed": "`search_web(query)` returns up to 10 results. Should use for anything possibly changed after 2025.",
+          "decoded": "`search_web(query)` returns up to 10 results. You should use it for anything that may have changed after 2025.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 5,
+          "kind": "list",
+          "prefix": "\n- ",
+          "original": "`fetch_page(url)` returns the page text, truncated to 20,000 characters.",
+          "compressed": "`fetch_page(url)` returns page text, truncated to 20,000 characters.",
+          "decoded": "`fetch_page(url)` returns the text of a page, truncated to 20,000 characters.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 6,
+          "kind": "list",
+          "prefix": "\n- ",
+          "original": "`run_python(code)` runs code in a sandbox with no network access and a 30-second time limit.",
+          "compressed": "`run_python(code)` runs code in sandbox; no network, 30-second limit.",
+          "decoded": "`run_python(code)` runs code in a sandbox. It has no network access and a 30-second time limit.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 7,
+          "kind": "heading",
+          "prefix": "\n\n## ",
+          "original": "Rules",
+          "compressed": "Rules",
+          "decoded": "Rules",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "original"
+        },
+        {
+          "id": 8,
+          "kind": "list",
+          "prefix": "\n1. ",
+          "original": "Never call `fetch_page` on a URL that you have not first seen in a `search_web` result.",
+          "compressed": "Never call `fetch_page` on URL not first seen in `search_web` result.",
+          "decoded": "Never call `fetch_page` on a URL unless you first saw it in a `search_web` result.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 9,
+          "kind": "list",
+          "prefix": "\n2. ",
+          "original": "Make at most 8 tool calls in total before you give your final answer.",
+          "compressed": "At most 8 tool calls total before final answer.",
+          "decoded": "Make at most 8 tool calls in total before giving your final answer.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 10,
+          "kind": "list",
+          "prefix": "\n3. ",
+          "original": "If two sources disagree, you must cite both and explain the disagreement rather than picking one.",
+          "compressed": "If sources disagree, must cite both and explain disagreement, not pick one.",
+          "decoded": "If sources disagree, you must cite both of them and explain the disagreement rather than picking one.",
+          "label": "RISKY",
+          "reason": "'Two sources' became 'sources', so 'cite both' is ambiguous when more than two sources disagree.",
+          "used": "original"
+        },
+        {
+          "id": 11,
+          "kind": "list",
+          "prefix": "\n4. ",
+          "original": "Do not run code that writes files outside `/tmp`.",
+          "compressed": "Don't run code writing files outside `/tmp`.",
+          "decoded": "Do not run code that writes files outside `/tmp`.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 12,
+          "kind": "sentence",
+          "prefix": "\n\n",
+          "original": "When you are finished, please reply using exactly this JSON shape, and do not include any other text before or after it:",
+          "compressed": "When finished, reply in exactly this JSON shape, no other text before or after:",
+          "decoded": "When you are finished, reply in exactly this JSON shape, with no other text before or after it:",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 13,
+          "kind": "verbatim",
+          "prefix": "\n\n",
+          "original": "```json\n{\n  \"answer\": \"string\",\n  \"sources\": [\"url\"],\n  \"confidence\": \"low | medium | high\"\n}\n```",
+          "compressed": "```json\n{\n  \"answer\": \"string\",\n  \"sources\": [\"url\"],\n  \"confidence\": \"low | medium | high\"\n}\n```",
+          "decoded": null,
+          "label": "SAFE",
+          "reason": "Kept verbatim (code or markup)",
+          "used": "original"
+        }
+      ],
+      "trailing": "\n",
+      "compressedText": "Autonomous research agent; tools below. Answer user's question by gathering evidence; should choose most appropriate tool each step.\n\n## Tools\n- `search_web(query)` returns up to 10 results. Should use for anything possibly changed after 2025.\n- `fetch_page(url)` returns page text, truncated to 20,000 characters.\n- `run_python(code)` runs code in sandbox; no network, 30-second limit.\n\n## Rules\n1. Never call `fetch_page` on URL not first seen in `search_web` result.\n2. At most 8 tool calls total before final answer.\n3. If sources disagree, must cite both and explain disagreement, not pick one.\n4. Don't run code writing files outside `/tmp`.\n\nWhen finished, reply in exactly this JSON shape, no other text before or after:\n\n```json\n{\n  \"answer\": \"string\",\n  \"sources\": [\"url\"],\n  \"confidence\": \"low | medium | high\"\n}\n```\n",
+      "finalText": "Autonomous research agent; tools below. Answer user's question by gathering evidence; should choose most appropriate tool each step.\n\n## Tools\n- `search_web(query)` returns up to 10 results. Should use for anything possibly changed after 2025.\n- `fetch_page(url)` returns page text, truncated to 20,000 characters.\n- `run_python(code)` runs code in sandbox; no network, 30-second limit.\n\n## Rules\n1. Never call `fetch_page` on URL not first seen in `search_web` result.\n2. At most 8 tool calls total before final answer.\n3. If two sources disagree, you must cite both and explain the disagreement rather than picking one.\n4. Don't run code writing files outside `/tmp`.\n\nWhen finished, reply in exactly this JSON shape, no other text before or after:\n\n```json\n{\n  \"answer\": \"string\",\n  \"sources\": [\"url\"],\n  \"confidence\": \"low | medium | high\"\n}\n```\n",
+      "finalGuardApplied": false,
+      "receipt": {
+        "model": "claude-opus-5-5",
+        "price": {
+          "inputPerMTok": 4,
+          "outputPerMTok": 20
+        },
+        "tokens": {
+          "original": 366,
+          "compressed": 313,
+          "final": 317
+        },
+        "percentSaved": 13.4,
+        "dollarsSavedPerCall": 0.000196,
+        "dollarsSavedPer1000": 0.196,
+        "counts": {
+          "SAFE": 12,
+          "RISKY": 1,
+          "LOST": 0
+        },
+        "fidelityLabel": "LLM-judged: 12 of 13 segments SAFE"
+      }
+    }
+  }
 }

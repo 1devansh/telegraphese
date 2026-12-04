@@ -1,0 +1,165 @@
+{
+  "synthetic": false,
+  "model": "claude-opus-5-5",
+  "text": "Hello! I hope you are doing well today. I was wondering if you could possibly help me out with something, if it's not too much trouble at all.\n\nI would really appreciate it if you could write a short and polite email to my landlord, whose name is Mrs. Okafor. Basically, the thing is that the kitchen sink in my apartment, which is unit 4B, has been leaking since Monday, November 30.\n\nI would like the email to kindly ask her if a plumber could come by sometime this week, ideally on Thursday or Friday after 3 PM, because I work in the mornings. It would also be really nice if you could mention that I have put a bucket under the sink for now, so there is no damage to the floor yet.\n\nPlease keep it friendly but also clear, and please don't make it too long, maybe around 100 words or so. Thank you so much in advance for your help, I really do appreciate it!\n",
+  "responses": {
+    "compress": [
+      {
+        "segments": [
+          {
+            "id": 1,
+            "compressed": "Hello."
+          },
+          {
+            "id": 2,
+            "compressed": "Hope you're well."
+          },
+          {
+            "id": 3,
+            "compressed": "Need help with something."
+          },
+          {
+            "id": 4,
+            "compressed": "Write short polite email to landlord, Mrs. Okafor."
+          },
+          {
+            "id": 5,
+            "compressed": "Kitchen sink in apartment unit 4B leaking since Monday, November 30."
+          },
+          {
+            "id": 6,
+            "compressed": "Ask if plumber can come this week, ideally Thursday or Friday after 3 PM; I work mornings."
+          },
+          {
+            "id": 7,
+            "compressed": "Mention bucket under sink for now; no floor damage yet."
+          },
+          {
+            "id": 8,
+            "compressed": "Friendly but clear; not too long, ~100 words."
+          },
+          {
+            "id": 9,
+            "compressed": "Thanks."
+          }
+        ]
+      }
+    ],
+    "readBack": [
+      {
+        "segments": [
+          {
+            "id": 1,
+            "decoded": "Hello."
+          },
+          {
+            "id": 2,
+            "decoded": "I hope you're well."
+          },
+          {
+            "id": 3,
+            "decoded": "I need help with something."
+          },
+          {
+            "id": 4,
+            "decoded": "Please write a short, polite email to my landlord, Mrs. Okafor."
+          },
+          {
+            "id": 5,
+            "decoded": "The kitchen sink in apartment unit 4B has been leaking since Monday, November 30."
+          },
+          {
+            "id": 6,
+            "decoded": "Ask whether a plumber can come this week, ideally on Thursday or Friday after 3 PM, because I work mornings."
+          },
+          {
+            "id": 7,
+            "decoded": "Mention that I have put a bucket under the sink for now and that there is no floor damage yet."
+          },
+          {
+            "id": 8,
+            "decoded": "The tone should be friendly but clear, and the email should not be too long, about 100 words."
+          },
+          {
+            "id": 9,
+            "decoded": "Thanks."
+          }
+        ]
+      }
+    ],
+    "audit": [
+      {
+        "verdicts": [
+          {
+            "id": 1,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 2,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept; only the pleasantry 'today' was dropped."
+          },
+          {
+            "id": 3,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept; polite hedging removed."
+          },
+          {
+            "id": 4,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 5,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 6,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 7,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 8,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 9,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          }
+        ]
+      }
+    ]
+  },
+  "tokens": {
+    "Hello!": 12,
+    "Hope you're well.": 15,
+    "Hello.": 12,
+    "I hope you are doing well today.": 18,
+    "I was wondering if you could possibly help me out with something, if it's not too much trouble at all.": 37,
+    "Write short polite email to landlord, Mrs. Okafor.": 29,
+    "I would really appreciate it if you could write a short and polite email to my landlord, whose name is Mrs. Okafor.": 46,
+    "Kitchen sink in apartment unit 4B leaking since Monday, November 30.": 36,
+    "Need help with something.": 14,
+    "Basically, the thing is that the kitchen sink in my apartment, which is unit 4B, has been leaking since Monday, November 30.": 52,
+    "I would like the email to kindly ask her if a plumber could come by sometime this week, ideally on Thursday or Friday after 3 PM, because I work in the mornings.": 62,
+    "Ask if plumber can come this week, ideally Thursday or Friday after 3 PM; I work mornings.": 44,
+    "It would also be really nice if you could mention that I have put a bucket under the sink for now, so there is no damage to the floor yet.": 48,
+    "Mention bucket under sink for now; no floor damage yet.": 28,
+    "Please keep it friendly but also clear, and please don't make it too long, maybe around 100 words or so.": 41,
+    "Friendly but clear; not too long, ~100 words.": 26,
+    "Thanks.": 13,
+    "Thank you so much in advance for your help, I really do appreciate it!": 30,
+    "Hello! I hope you are doing well today. I was wondering if you could possibly help me out with something, if it's not too much trouble at all.\n\nI would really appreciate it if you could write a short and polite email to my landlord, whose name is Mrs. Okafor. Basically, the thing is that the kitchen sink in my apartment, which is unit 4B, has been leaking since Monday, November 30.\n\nI would like the email to kindly ask her if a plumber could come by sometime this week, ideally on Thursday or Friday after 3 PM, because I work in the mornings. It would also be really nice if you could mention that I have put a bucket under the sink for now, so there is no damage to the floor yet.\n\nPlease keep it friendly but also clear, and please don't make it too long, maybe around 100 words or so. Thank you so much in advance for your help, I really do appreciate it!\n": 285,
+    "Hello. Hope you're well. Need help with something.\n\nWrite short polite email to landlord, Mrs. Okafor. Kitchen sink in apartment unit 4B leaking since Monday, November 30.\n\nAsk if plumber can come this week, ideally Thursday or Friday after 3 PM; I work mornings. Mention bucket under sink for now; no floor damage yet.\n\nFriendly but clear; not too long, ~100 words. Thanks.\n": 156,
+    "Hello! Hope you're well. Need help with something.\n\nWrite short polite email to landlord, Mrs. Okafor. Kitchen sink in apartment unit 4B leaking since Monday, November 30.\n\nAsk if plumber can come this week, ideally Thursday or Friday after 3 PM; I work mornings. Mention bucket under sink for now; no floor damage yet.\n\nFriendly but clear; not too long, ~100 words. Thanks.\n": 156
+  }
+}

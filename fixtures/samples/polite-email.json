@@ -3,5 +3,137 @@
   "title": "Chatty request for an email",
   "description": "Pleasantries and filler around a few real facts.",
   "text": "Hello! I hope you are doing well today. I was wondering if you could possibly help me out with something, if it's not too much trouble at all.\n\nI would really appreciate it if you could write a short and polite email to my landlord, whose name is Mrs. Okafor. Basically, the thing is that the kitchen sink in my apartment, which is unit 4B, has been leaking since Monday, November 30.\n\nI would like the email to kindly ask her if a plumber could come by sometime this week, ideally on Thursday or Friday after 3 PM, because I work in the mornings. It would also be really nice if you could mention that I have put a bucket under the sink for now, so there is no damage to the floor yet.\n\nPlease keep it friendly but also clear, and please don't make it too long, maybe around 100 words or so. Thank you so much in advance for your help, I really do appreciate it!\n",
-  "recorded": null
+  "recorded": {
+    "at": "2026-12-04T08:39:02.995Z",
+    "model": "claude-opus-5-5",
+    "result": {
+      "model": "claude-opus-5-5",
+      "segments": [
+        {
+          "id": 1,
+          "kind": "sentence",
+          "prefix": "",
+          "original": "Hello!",
+          "compressed": "Hello.",
+          "decoded": "Hello.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "original"
+        },
+        {
+          "id": 2,
+          "kind": "sentence",
+          "prefix": " ",
+          "original": "I hope you are doing well today.",
+          "compressed": "Hope you're well.",
+          "decoded": "I hope you're well.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept; only the pleasantry 'today' was dropped.",
+          "used": "compressed"
+        },
+        {
+          "id": 3,
+          "kind": "sentence",
+          "prefix": " ",
+          "original": "I was wondering if you could possibly help me out with something, if it's not too much trouble at all.",
+          "compressed": "Need help with something.",
+          "decoded": "I need help with something.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept; polite hedging removed.",
+          "used": "compressed"
+        },
+        {
+          "id": 4,
+          "kind": "sentence",
+          "prefix": "\n\n",
+          "original": "I would really appreciate it if you could write a short and polite email to my landlord, whose name is Mrs. Okafor.",
+          "compressed": "Write short polite email to landlord, Mrs. Okafor.",
+          "decoded": "Please write a short, polite email to my landlord, Mrs. Okafor.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 5,
+          "kind": "sentence",
+          "prefix": " ",
+          "original": "Basically, the thing is that the kitchen sink in my apartment, which is unit 4B, has been leaking since Monday, November 30.",
+          "compressed": "Kitchen sink in apartment unit 4B leaking since Monday, November 30.",
+          "decoded": "The kitchen sink in apartment unit 4B has been leaking since Monday, November 30.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 6,
+          "kind": "sentence",
+          "prefix": "\n\n",
+          "original": "I would like the email to kindly ask her if a plumber could come by sometime this week, ideally on Thursday or Friday after 3 PM, because I work in the mornings.",
+          "compressed": "Ask if plumber can come this week, ideally Thursday or Friday after 3 PM; I work mornings.",
+          "decoded": "Ask whether a plumber can come this week, ideally on Thursday or Friday after 3 PM, because I work mornings.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 7,
+          "kind": "sentence",
+          "prefix": " ",
+          "original": "It would also be really nice if you could mention that I have put a bucket under the sink for now, so there is no damage to the floor yet.",
+          "compressed": "Mention bucket under sink for now; no floor damage yet.",
+          "decoded": "Mention that I have put a bucket under the sink for now and that there is no floor damage yet.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 8,
+          "kind": "sentence",
+          "prefix": "\n\n",
+          "original": "Please keep it friendly but also clear, and please don't make it too long, maybe around 100 words or so.",
+          "compressed": "Friendly but clear; not too long, ~100 words.",
+          "decoded": "The tone should be friendly but clear, and the email should not be too long, about 100 words.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 9,
+          "kind": "sentence",
+          "prefix": " ",
+          "original": "Thank you so much in advance for your help, I really do appreciate it!",
+          "compressed": "Thanks.",
+          "decoded": "Thanks.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        }
+      ],
+      "trailing": "\n",
+      "compressedText": "Hello. Hope you're well. Need help with something.\n\nWrite short polite email to landlord, Mrs. Okafor. Kitchen sink in apartment unit 4B leaking since Monday, November 30.\n\nAsk if plumber can come this week, ideally Thursday or Friday after 3 PM; I work mornings. Mention bucket under sink for now; no floor damage yet.\n\nFriendly but clear; not too long, ~100 words. Thanks.\n",
+      "finalText": "Hello! Hope you're well. Need help with something.\n\nWrite short polite email to landlord, Mrs. Okafor. Kitchen sink in apartment unit 4B leaking since Monday, November 30.\n\nAsk if plumber can come this week, ideally Thursday or Friday after 3 PM; I work mornings. Mention bucket under sink for now; no floor damage yet.\n\nFriendly but clear; not too long, ~100 words. Thanks.\n",
+      "finalGuardApplied": false,
+      "receipt": {
+        "model": "claude-opus-5-5",
+        "price": {
+          "inputPerMTok": 4,
+          "outputPerMTok": 20
+        },
+        "tokens": {
+          "original": 285,
+          "compressed": 156,
+          "final": 156
+        },
+        "percentSaved": 45.3,
+        "dollarsSavedPerCall": 0.000516,
+        "dollarsSavedPer1000": 0.516,
+        "counts": {
+          "SAFE": 9,
+          "RISKY": 0,
+          "LOST": 0
+        },
+        "fidelityLabel": "LLM-judged: 9 of 9 segments SAFE"
+      }
+    }
+  }
 }

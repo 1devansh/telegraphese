@@ -1,0 +1,511 @@
+{
+  "synthetic": false,
+  "model": "claude-opus-5-5",
+  "text": "---\ninclusion: always\n---\n\n# Tech stack and rules\n\n## Stack\n- **Next.js (App Router) + TypeScript**, deployed on **Vercel**.\n- Styling: Tailwind CSS v4. Fonts: Fraunces (display and body), Special Elite (machine-printed\n  text) and IBM Plex Mono (labels). Motion: GSAP + ScrollTrigger with Lenis smooth scroll (Lenis\n  is off under reduced motion). The hero is a react-three-fiber scene (three, drei,\n  postprocessing), lazy-loaded client-side, with a static CSS poster as the fallback.\n- LLM: **Anthropic TypeScript SDK** (`@anthropic-ai/sdk`). Never call the API with raw `fetch`.\n- Tests: **Vitest** + **fast-check** (property-based tests).\n- MCP server: `@modelcontextprotocol/sdk`, stdio transport, in `packages/mcp` or `mcp/`.\n- Package manager: npm.\n\n## Model use\n- Default model: `claude-opus-5-5`, set via `TELEGRAPHESE_MODEL` so it can be changed\n  without code edits. Use only exact model IDs; never add date suffixes.\n- Opus 5.5 always thinks; control cost with `output_config: { effort: \"low\" }` for compress\n  and read-back, `\"medium\"` for the audit judge. Do not send `thinking: {type: \"disabled\"}`\n  or `budget_tokens` (both return 400).\n- Do not use assistant-message prefill (returns 400). Get JSON from the judge with structured\n  outputs (`output_config.format` with a JSON schema) or `client.messages.parse()`.\n- Always check `stop_reason` before reading content (handle `refusal` and `max_tokens`).\n- **Count tokens with `client.messages.countTokens()`**, never tiktoken or character\n  estimates, so savings match what Claude actually bills.\n- Prices live in one config file (`lib/pricing.ts`) with the model ID, input $/1M and output $/1M.\n  Current price (Nov 2026): `claude-opus-5-5` = **$4 input / $20 output per 1M tokens**.\n- Use the SDK's server-side refusal fallback so a refusal doesn't break the public demo:\n  beta `server-side-fallback-2026-07-01` with `fallbacks: \"default\"`.\n- The read-back call must **not** see the original text.\n\n## Pipeline data shape (everything is aligned by segment id)\n```ts\ntype Segment   = { id: number; text: string };        // from the deterministic splitter\ntype Compressed = { id: number; compressed: string }; // compress output (structured JSON)\ntype Decoded   = { id: number; decoded: string };     // read-back output (structured JSON)\ntype Verdict   = { id: number; label: \"SAFE\" | \"RISKY\" | \"LOST\"; reason: string };\n```\nRestore picks `compressed[id]` only when the verdict is SAFE **and** it has fewer tokens than\n`original[id]`; otherwise it keeps `original[id]`. So final tokens ≤ original tokens, always.\n\n## Provider\n- Anthropic API first. Keep LLM calls behind a small interface (`lib/llm.ts`) so Amazon\n  Bedrock can be added later, but do not build Bedrock now.\n\n## Safety and limits (the live demo is public)\n- Cap input at ~12,000 characters; return a friendly error above it.\n- Simple per-IP rate limit on API routes.\n- API key only on the server (`ANTHROPIC_API_KEY`); never sent to the browser.\n- If no key is set or the limit is hit, the UI falls back to precomputed fixture results\n  and says so clearly.\n\n## Code rules\n- Keep the pipeline pure where possible: `compress`, `readBack`, `audit`, `restore` and\n  `receipt` are separate functions with typed inputs and outputs.\n- Sentence splitting is deterministic code, not an LLM call.\n- No secrets in the repo. `.env.example` holds placeholders only.\n- Accessibility: colour is never the only signal; respect `prefers-reduced-motion`;\n  sound is off by default and never autoplays.\n- Every inner scroll pane carries `data-lenis-prevent`; no manual\n  `ScrollTrigger.refresh()` inside section components.\n",
+  "responses": {
+    "compress": [
+      {
+        "segments": [
+          {
+            "id": 2,
+            "compressed": "Tech stack, rules"
+          },
+          {
+            "id": 3,
+            "compressed": "Stack"
+          },
+          {
+            "id": 4,
+            "compressed": "**Next.js (App Router) + TypeScript**, on **Vercel**."
+          },
+          {
+            "id": 5,
+            "compressed": "Styling: Tailwind CSS v4. Fonts: Fraunces (display, body), Special Elite (machine-printed text), IBM Plex Mono (labels). Motion: GSAP + ScrollTrigger, Lenis smooth scroll (off under reduced motion). Hero: react-three-fiber scene (three, drei, postprocessing), lazy-loaded client-side; static CSS poster fallback."
+          },
+          {
+            "id": 6,
+            "compressed": "LLM: **Anthropic TypeScript SDK** (`@anthropic-ai/sdk`). Never call API with raw `fetch`."
+          },
+          {
+            "id": 7,
+            "compressed": "Tests: **Vitest** + **fast-check** (property-based)."
+          },
+          {
+            "id": 8,
+            "compressed": "MCP server: `@modelcontextprotocol/sdk`, stdio, in `packages/mcp` or `mcp/`."
+          },
+          {
+            "id": 9,
+            "compressed": "Package manager: npm."
+          },
+          {
+            "id": 10,
+            "compressed": "Model use"
+          },
+          {
+            "id": 11,
+            "compressed": "Default model `claude-opus-5-5`, via `TELEGRAPHESE_MODEL`, changeable without code edits. Exact model IDs only; never date suffixes."
+          },
+          {
+            "id": 12,
+            "compressed": "Opus 5.5 always thinks; control cost: `output_config: { effort: \"low\" }` for compress, read-back; `\"medium\"` for audit judge. Don't send `thinking: {type: \"disabled\"}` or `budget_tokens` (both 400)."
+          },
+          {
+            "id": 13,
+            "compressed": "No assistant-message prefill (400). Judge JSON via structured outputs (`output_config.format` with JSON schema) or `client.messages.parse()`."
+          },
+          {
+            "id": 14,
+            "compressed": "Always check `stop_reason` before reading content (handle `refusal`, `max_tokens`)."
+          },
+          {
+            "id": 15,
+            "compressed": "**Count tokens with `client.messages.countTokens()`**, never tiktoken or character estimates; savings must match Claude billing."
+          },
+          {
+            "id": 16,
+            "compressed": "Prices in one config (`lib/pricing.ts`): model ID, input $/1M, output $/1M. Current (Nov 2026): `claude-opus-5-5` = **$4 input / $20 output per 1M tokens**."
+          },
+          {
+            "id": 17,
+            "compressed": "Use SDK server-side refusal fallback so refusal won't break public demo: beta `server-side-fallback-2026-07-01`, `fallbacks: \"default\"`."
+          },
+          {
+            "id": 18,
+            "compressed": "Read-back call must **not** see original text."
+          },
+          {
+            "id": 19,
+            "compressed": "Pipeline data shape (all aligned by segment id)"
+          },
+          {
+            "id": 21,
+            "compressed": "Restore picks `compressed[id]` only if verdict SAFE **and** fewer tokens than `original[id]`; else keeps `original[id]`."
+          },
+          {
+            "id": 22,
+            "compressed": "Final tokens ≤ original tokens, always."
+          },
+          {
+            "id": 23,
+            "compressed": "Provider"
+          },
+          {
+            "id": 24,
+            "compressed": "Anthropic API first. LLM calls behind small interface (`lib/llm.ts`) so Amazon Bedrock addable later; don't build Bedrock now."
+          },
+          {
+            "id": 25,
+            "compressed": "Safety, limits (live demo public)"
+          },
+          {
+            "id": 26,
+            "compressed": "Cap input ~12,000 characters; friendly error above."
+          },
+          {
+            "id": 27,
+            "compressed": "Simple per-IP rate limit on API routes."
+          },
+          {
+            "id": 28,
+            "compressed": "API key server-only (`ANTHROPIC_API_KEY`); never sent to browser."
+          },
+          {
+            "id": 29,
+            "compressed": "No key or limit hit: UI falls back to precomputed fixture results, says so clearly."
+          },
+          {
+            "id": 30,
+            "compressed": "Code rules"
+          },
+          {
+            "id": 31,
+            "compressed": "Pipeline pure where possible: `compress`, `readBack`, `audit`, `restore`, `receipt` separate functions, typed inputs/outputs."
+          },
+          {
+            "id": 32,
+            "compressed": "Sentence splitting deterministic code, not LLM call."
+          },
+          {
+            "id": 33,
+            "compressed": "No secrets in repo. `.env.example` placeholders only."
+          },
+          {
+            "id": 34,
+            "compressed": "Accessibility: colour never only signal; respect `prefers-reduced-motion`; sound off by default, never autoplays."
+          },
+          {
+            "id": 35,
+            "compressed": "Every inner scroll pane has `data-lenis-prevent`; no manual `ScrollTrigger.refresh()` in section components."
+          }
+        ]
+      }
+    ],
+    "readBack": [
+      {
+        "segments": [
+          {
+            "id": 2,
+            "decoded": "Tech stack and rules"
+          },
+          {
+            "id": 3,
+            "decoded": "Stack"
+          },
+          {
+            "id": 4,
+            "decoded": "The project uses **Next.js (App Router) + TypeScript**, deployed on **Vercel**."
+          },
+          {
+            "id": 5,
+            "decoded": "Styling uses Tailwind CSS v4. The fonts are Fraunces (for display and body text), Special Elite (for machine-printed text), and IBM Plex Mono (for labels). Motion uses GSAP with ScrollTrigger, plus Lenis smooth scrolling, which is turned off under reduced motion. The hero is a react-three-fiber scene (using three, drei, and postprocessing) that is lazy-loaded on the client side, with a static CSS poster as a fallback."
+          },
+          {
+            "id": 6,
+            "decoded": "For the LLM, use the **Anthropic TypeScript SDK** (`@anthropic-ai/sdk`). Never call the API with raw `fetch`."
+          },
+          {
+            "id": 7,
+            "decoded": "Tests use **Vitest** and **fast-check** (for property-based testing)."
+          },
+          {
+            "id": 8,
+            "decoded": "The MCP server uses `@modelcontextprotocol/sdk` over stdio, and lives in `packages/mcp` or `mcp/`."
+          },
+          {
+            "id": 9,
+            "decoded": "The package manager is npm."
+          },
+          {
+            "id": 10,
+            "decoded": "Model use"
+          },
+          {
+            "id": 11,
+            "decoded": "The default model is `claude-opus-5-5`, set via `TELEGRAPHESE_MODEL`, so it can be changed without editing code. Use exact model IDs only; never use date suffixes."
+          },
+          {
+            "id": 12,
+            "decoded": "Opus 5.5 always thinks, so control cost by using `output_config: { effort: \"low\" }` for compress and read-back, and `\"medium\"` for the audit judge. Do not send `thinking: {type: \"disabled\"}` or `budget_tokens`, because both return a 400 error."
+          },
+          {
+            "id": 13,
+            "decoded": "Do not use assistant-message prefill, because it returns a 400 error. Get the judge's JSON via structured outputs (`output_config.format` with a JSON schema) or via `client.messages.parse()`."
+          },
+          {
+            "id": 14,
+            "decoded": "Always check `stop_reason` before reading the content, and handle `refusal` and `max_tokens`."
+          },
+          {
+            "id": 15,
+            "decoded": "**Count tokens with `client.messages.countTokens()`**. Never use tiktoken or character-based estimates, because the savings must match Claude's billing."
+          },
+          {
+            "id": 16,
+            "decoded": "Keep prices in one config file (`lib/pricing.ts`), listing the model ID, the input price per 1M tokens, and the output price per 1M tokens. The current price (as of Nov 2026) for `claude-opus-5-5` is **$4 input / $20 output per 1M tokens**."
+          },
+          {
+            "id": 17,
+            "decoded": "Use the SDK's server-side refusal fallback so that a refusal won't break the public demo: use the beta `server-side-fallback-2026-07-01` with `fallbacks: \"default\"`."
+          },
+          {
+            "id": 18,
+            "decoded": "The read-back call must **not** see the original text."
+          },
+          {
+            "id": 19,
+            "decoded": "Pipeline data shape (everything is aligned by segment id)"
+          },
+          {
+            "id": 21,
+            "decoded": "Restore picks `compressed[id]` only if the verdict is SAFE **and** it has fewer tokens than `original[id]`; otherwise it keeps `original[id]`."
+          },
+          {
+            "id": 22,
+            "decoded": "The final token count must always be less than or equal to the original token count."
+          },
+          {
+            "id": 23,
+            "decoded": "Provider"
+          },
+          {
+            "id": 24,
+            "decoded": "Use the Anthropic API first. Put LLM calls behind a small interface (`lib/llm.ts`) so that Amazon Bedrock can be added later, but do not build Bedrock support now."
+          },
+          {
+            "id": 25,
+            "decoded": "Safety and limits (the live demo is public)"
+          },
+          {
+            "id": 26,
+            "decoded": "Cap input at about 12,000 characters, and show a friendly error above that."
+          },
+          {
+            "id": 27,
+            "decoded": "Apply a simple per-IP rate limit on the API routes."
+          },
+          {
+            "id": 28,
+            "decoded": "The API key is server-only (`ANTHROPIC_API_KEY`) and must never be sent to the browser."
+          },
+          {
+            "id": 29,
+            "decoded": "If there is no key or a limit is hit, the UI falls back to precomputed fixture results and says so clearly."
+          },
+          {
+            "id": 30,
+            "decoded": "Code rules"
+          },
+          {
+            "id": 31,
+            "decoded": "Keep the pipeline pure where possible: `compress`, `readBack`, `audit`, `restore`, and `receipt` should be separate functions with typed inputs and outputs."
+          },
+          {
+            "id": 32,
+            "decoded": "Sentence splitting must be done by deterministic code, not by an LLM call."
+          },
+          {
+            "id": 33,
+            "decoded": "No secrets go in the repo. `.env.example` contains placeholders only."
+          },
+          {
+            "id": 34,
+            "decoded": "Accessibility: colour must never be the only signal; respect `prefers-reduced-motion`; sound is off by default and never autoplays."
+          },
+          {
+            "id": 35,
+            "decoded": "Every inner scroll pane must have `data-lenis-prevent`, and there must be no manual `ScrollTrigger.refresh()` calls in section components."
+          }
+        ]
+      }
+    ],
+    "audit": [
+      {
+        "verdicts": [
+          {
+            "id": 2,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 3,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 4,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 5,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 6,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 7,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 8,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 9,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 10,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 11,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 12,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 13,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 14,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 15,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 16,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 17,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 18,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 19,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 21,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 22,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 23,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 24,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 25,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 26,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 27,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 28,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 29,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 30,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 31,
+            "label": "RISKY",
+            "reason": "'are separate functions' softened to 'should be separate functions', weakening the rule."
+          },
+          {
+            "id": 32,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 33,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 34,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 35,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          }
+        ]
+      }
+    ]
+  },
+  "tokens": {
+    "**Next.js (App Router) + TypeScript**, deployed on **Vercel**.": 37,
+    "Tech stack, rules": 16,
+    "Tech stack and rules": 16,
+    "**Next.js (App Router) + TypeScript**, on **Vercel**.": 34,
+    "Styling: Tailwind CSS v4. Fonts: Fraunces (display and body), Special Elite (machine-printed\n  text) and IBM Plex Mono (labels). Motion: GSAP + ScrollTrigger with Lenis smooth scroll (Lenis\n  is off under reduced motion). The hero is a react-three-fiber scene (three, drei,\n  postprocessing), lazy-loaded client-side, with a static CSS poster as the fallback.": 164,
+    "LLM: **Anthropic TypeScript SDK** (`@anthropic-ai/sdk`). Never call API with raw `fetch`.": 56,
+    "Tests: **Vitest** + **fast-check** (property-based tests).": 32,
+    "Styling: Tailwind CSS v4. Fonts: Fraunces (display, body), Special Elite (machine-printed text), IBM Plex Mono (labels). Motion: GSAP + ScrollTrigger, Lenis smooth scroll (off under reduced motion). Hero: react-three-fiber scene (three, drei, postprocessing), lazy-loaded client-side; static CSS poster fallback.": 147,
+    "LLM: **Anthropic TypeScript SDK** (`@anthropic-ai/sdk`). Never call the API with raw `fetch`.": 57,
+    "Tests: **Vitest** + **fast-check** (property-based).": 30,
+    "MCP server: `@modelcontextprotocol/sdk`, stdio, in `packages/mcp` or `mcp/`.": 51,
+    "Default model `claude-opus-5-5`, via `TELEGRAPHESE_MODEL`, changeable without code edits. Exact model IDs only; never date suffixes.": 66,
+    "MCP server: `@modelcontextprotocol/sdk`, stdio transport, in `packages/mcp` or `mcp/`.": 53,
+    "Default model: `claude-opus-5-5`, set via `TELEGRAPHESE_MODEL` so it can be changed\n  without code edits. Use only exact model IDs; never add date suffixes.": 74,
+    "Opus 5.5 always thinks; control cost with `output_config: { effort: \"low\" }` for compress\n  and read-back, `\"medium\"` for the audit judge. Do not send `thinking: {type: \"disabled\"}`\n  or `budget_tokens` (both return 400).": 98,
+    "Do not use assistant-message prefill (returns 400). Get JSON from the judge with structured\n  outputs (`output_config.format` with a JSON schema) or `client.messages.parse()`.": 71,
+    "Always check `stop_reason` before reading content (handle `refusal`, `max_tokens`).": 39,
+    "No assistant-message prefill (400). Judge JSON via structured outputs (`output_config.format` with JSON schema) or `client.messages.parse()`.": 59,
+    "Always check `stop_reason` before reading content (handle `refusal` and `max_tokens`).": 39,
+    "**Count tokens with `client.messages.countTokens()`**, never tiktoken or character\n  estimates, so savings match what Claude actually bills.": 56,
+    "**Count tokens with `client.messages.countTokens()`**, never tiktoken or character estimates; savings must match Claude billing.": 51,
+    "Prices live in one config file (`lib/pricing.ts`) with the model ID, input $/1M and output $/1M.\n  Current price (Nov 2026): `claude-opus-5-5` = **$4 input / $20 output per 1M tokens**.": 91,
+    "Prices in one config (`lib/pricing.ts`): model ID, input $/1M, output $/1M. Current (Nov 2026): `claude-opus-5-5` = **$4 input / $20 output per 1M tokens**.": 84,
+    "Opus 5.5 always thinks; control cost: `output_config: { effort: \"low\" }` for compress, read-back; `\"medium\"` for audit judge. Don't send `thinking: {type: \"disabled\"}` or `budget_tokens` (both 400).": 92,
+    "Use the SDK's server-side refusal fallback so a refusal doesn't break the public demo:\n  beta `server-side-fallback-2026-07-01` with `fallbacks: \"default\"`.": 72,
+    "Use SDK server-side refusal fallback so refusal won't break public demo: beta `server-side-fallback-2026-07-01`, `fallbacks: \"default\"`.": 64,
+    "The read-back call must **not** see the original text.": 22,
+    "Read-back call must **not** see original text.": 21,
+    "Pipeline data shape (all aligned by segment id)": 26,
+    "Restore picks `compressed[id]` only when the verdict is SAFE **and** it has fewer tokens than\n`original[id]`; otherwise it keeps `original[id]`.": 67,
+    "Pipeline data shape (everything is aligned by segment id)": 28,
+    "So final tokens ≤ original tokens, always.": 24,
+    "Restore picks `compressed[id]` only if verdict SAFE **and** fewer tokens than `original[id]`; else keeps `original[id]`.": 58,
+    "Anthropic API first. LLM calls behind small interface (`lib/llm.ts`) so Amazon Bedrock addable later; don't build Bedrock now.": 62,
+    "Final tokens ≤ original tokens, always.": 24,
+    "Anthropic API first. Keep LLM calls behind a small interface (`lib/llm.ts`) so Amazon\n  Bedrock can be added later, but do not build Bedrock now.": 70,
+    "Safety and limits (the live demo is public)": 22,
+    "Safety, limits (live demo public)": 20,
+    "Cap input ~12,000 characters; friendly error above.": 27,
+    "Cap input at ~12,000 characters; return a friendly error above it.": 31,
+    "API key only on the server (`ANTHROPIC_API_KEY`); never sent to the browser.": 40,
+    "API key server-only (`ANTHROPIC_API_KEY`); never sent to browser.": 38,
+    "If no key is set or the limit is hit, the UI falls back to precomputed fixture results\n  and says so clearly.": 45,
+    "No key or limit hit: UI falls back to precomputed fixture results, says so clearly.": 37,
+    "Sentence splitting deterministic code, not LLM call.": 27,
+    "Sentence splitting is deterministic code, not an LLM call.": 29,
+    "No secrets in the repo. `.env.example` holds placeholders only.": 31,
+    "No secrets in repo. `.env.example` placeholders only.": 28,
+    "Accessibility: colour is never the only signal; respect `prefers-reduced-motion`;\n  sound is off by default and never autoplays.": 53,
+    "Accessibility: colour never only signal; respect `prefers-reduced-motion`; sound off by default, never autoplays.": 48,
+    "Every inner scroll pane carries `data-lenis-prevent`; no manual\n  `ScrollTrigger.refresh()` inside section components.": 56,
+    "Every inner scroll pane has `data-lenis-prevent`; no manual `ScrollTrigger.refresh()` in section components.": 52,
+    "---\ninclusion: always\n---\n\n# Tech stack, rules\n\n## Stack\n- **Next.js (App Router) + TypeScript**, on **Vercel**.\n- Styling: Tailwind CSS v4. Fonts: Fraunces (display, body), Special Elite (machine-printed text), IBM Plex Mono (labels). Motion: GSAP + ScrollTrigger, Lenis smooth scroll (off under reduced motion). Hero: react-three-fiber scene (three, drei, postprocessing), lazy-loaded client-side; static CSS poster fallback.\n- LLM: **Anthropic TypeScript SDK** (`@anthropic-ai/sdk`). Never call API with raw `fetch`.\n- Tests: **Vitest** + **fast-check** (property-based).\n- MCP server: `@modelcontextprotocol/sdk`, stdio, in `packages/mcp` or `mcp/`.\n- Package manager: npm.\n\n## Model use\n- Default model `claude-opus-5-5`, via `TELEGRAPHESE_MODEL`, changeable without code edits. Exact model IDs only; never date suffixes.\n- Opus 5.5 always thinks; control cost: `output_config: { effort: \"low\" }` for compress, read-back; `\"medium\"` for audit judge. Don't send `thinking: {type: \"disabled\"}` or `budget_tokens` (both 400).\n- No assistant-message prefill (400). Judge JSON via structured outputs (`output_config.format` with JSON schema) or `client.messages.parse()`.\n- Always check `stop_reason` before reading content (handle `refusal`, `max_tokens`).\n- **Count tokens with `client.messages.countTokens()`**, never tiktoken or character estimates; savings must match Claude billing.\n- Prices in one config (`lib/pricing.ts`): model ID, input $/1M, output $/1M. Current (Nov 2026): `claude-opus-5-5` = **$4 input / $20 output per 1M tokens**.\n- Use SDK server-side refusal fallback so refusal won't break public demo: beta `server-side-fallback-2026-07-01`, `fallbacks: \"default\"`.\n- Read-back call must **not** see original text.\n\n## Pipeline data shape (all aligned by segment id)\n```ts\ntype Segment   = { id: number; text: string };        // from the deterministic splitter\ntype Compressed = { id: number; compressed: string }; // compress output (structured JSON)\ntype Decoded   = { id: number; decoded: string };     // read-back output (structured JSON)\ntype Verdict   = { id: number; label: \"SAFE\" | \"RISKY\" | \"LOST\"; reason: string };\n```\nRestore picks `compressed[id]` only if verdict SAFE **and** fewer tokens than `original[id]`; else keeps `original[id]`. Final tokens ≤ original tokens, always.\n\n## Provider\n- Anthropic API first. LLM calls behind small interface (`lib/llm.ts`) so Amazon Bedrock addable later; don't build Bedrock now.\n\n## Safety, limits (live demo public)\n- Cap input ~12,000 characters; friendly error above.\n- Simple per-IP rate limit on API routes.\n- API key server-only (`ANTHROPIC_API_KEY`); never sent to browser.\n- No key or limit hit: UI falls back to precomputed fixture results, says so clearly.\n\n## Code rules\n- Pipeline pure where possible: `compress`, `readBack`, `audit`, `restore`, `receipt` separate functions, typed inputs/outputs.\n- Sentence splitting deterministic code, not LLM call.\n- No secrets in repo. `.env.example` placeholders only.\n- Accessibility: colour never only signal; respect `prefers-reduced-motion`; sound off by default, never autoplays.\n- Every inner scroll pane has `data-lenis-prevent`; no manual `ScrollTrigger.refresh()` in section components.\n": 1354,
+    "---\ninclusion: always\n---\n\n# Tech stack and rules\n\n## Stack\n- **Next.js (App Router) + TypeScript**, deployed on **Vercel**.\n- Styling: Tailwind CSS v4. Fonts: Fraunces (display and body), Special Elite (machine-printed\n  text) and IBM Plex Mono (labels). Motion: GSAP + ScrollTrigger with Lenis smooth scroll (Lenis\n  is off under reduced motion). The hero is a react-three-fiber scene (three, drei,\n  postprocessing), lazy-loaded client-side, with a static CSS poster as the fallback.\n- LLM: **Anthropic TypeScript SDK** (`@anthropic-ai/sdk`). Never call the API with raw `fetch`.\n- Tests: **Vitest** + **fast-check** (property-based tests).\n- MCP server: `@modelcontextprotocol/sdk`, stdio transport, in `packages/mcp` or `mcp/`.\n- Package manager: npm.\n\n## Model use\n- Default model: `claude-opus-5-5`, set via `TELEGRAPHESE_MODEL` so it can be changed\n  without code edits. Use only exact model IDs; never add date suffixes.\n- Opus 5.5 always thinks; control cost with `output_config: { effort: \"low\" }` for compress\n  and read-back, `\"medium\"` for the audit judge. Do not send `thinking: {type: \"disabled\"}`\n  or `budget_tokens` (both return 400).\n- Do not use assistant-message prefill (returns 400). Get JSON from the judge with structured\n  outputs (`output_config.format` with a JSON schema) or `client.messages.parse()`.\n- Always check `stop_reason` before reading content (handle `refusal` and `max_tokens`).\n- **Count tokens with `client.messages.countTokens()`**, never tiktoken or character\n  estimates, so savings match what Claude actually bills.\n- Prices live in one config file (`lib/pricing.ts`) with the model ID, input $/1M and output $/1M.\n  Current price (Nov 2026): `claude-opus-5-5` = **$4 input / $20 output per 1M tokens**.\n- Use the SDK's server-side refusal fallback so a refusal doesn't break the public demo:\n  beta `server-side-fallback-2026-07-01` with `fallbacks: \"default\"`.\n- The read-back call must **not** see the original text.\n\n## Pipeline data shape (everything is aligned by segment id)\n```ts\ntype Segment   = { id: number; text: string };        // from the deterministic splitter\ntype Compressed = { id: number; compressed: string }; // compress output (structured JSON)\ntype Decoded   = { id: number; decoded: string };     // read-back output (structured JSON)\ntype Verdict   = { id: number; label: \"SAFE\" | \"RISKY\" | \"LOST\"; reason: string };\n```\nRestore picks `compressed[id]` only when the verdict is SAFE **and** it has fewer tokens than\n`original[id]`; otherwise it keeps `original[id]`. So final tokens ≤ original tokens, always.\n\n## Provider\n- Anthropic API first. Keep LLM calls behind a small interface (`lib/llm.ts`) so Amazon\n  Bedrock can be added later, but do not build Bedrock now.\n\n## Safety and limits (the live demo is public)\n- Cap input at ~12,000 characters; return a friendly error above it.\n- Simple per-IP rate limit on API routes.\n- API key only on the server (`ANTHROPIC_API_KEY`); never sent to the browser.\n- If no key is set or the limit is hit, the UI falls back to precomputed fixture results\n  and says so clearly.\n\n## Code rules\n- Keep the pipeline pure where possible: `compress`, `readBack`, `audit`, `restore` and\n  `receipt` are separate functions with typed inputs and outputs.\n- Sentence splitting is deterministic code, not an LLM call.\n- No secrets in the repo. `.env.example` holds placeholders only.\n- Accessibility: colour is never the only signal; respect `prefers-reduced-motion`;\n  sound is off by default and never autoplays.\n- Every inner scroll pane carries `data-lenis-prevent`; no manual\n  `ScrollTrigger.refresh()` inside section components.\n": 1481,
+    "---\ninclusion: always\n---\n\n# Tech stack and rules\n\n## Stack\n- **Next.js (App Router) + TypeScript**, on **Vercel**.\n- Styling: Tailwind CSS v4. Fonts: Fraunces (display, body), Special Elite (machine-printed text), IBM Plex Mono (labels). Motion: GSAP + ScrollTrigger, Lenis smooth scroll (off under reduced motion). Hero: react-three-fiber scene (three, drei, postprocessing), lazy-loaded client-side; static CSS poster fallback.\n- LLM: **Anthropic TypeScript SDK** (`@anthropic-ai/sdk`). Never call API with raw `fetch`.\n- Tests: **Vitest** + **fast-check** (property-based).\n- MCP server: `@modelcontextprotocol/sdk`, stdio, in `packages/mcp` or `mcp/`.\n- Package manager: npm.\n\n## Model use\n- Default model `claude-opus-5-5`, via `TELEGRAPHESE_MODEL`, changeable without code edits. Exact model IDs only; never date suffixes.\n- Opus 5.5 always thinks; control cost: `output_config: { effort: \"low\" }` for compress, read-back; `\"medium\"` for audit judge. Don't send `thinking: {type: \"disabled\"}` or `budget_tokens` (both 400).\n- No assistant-message prefill (400). Judge JSON via structured outputs (`output_config.format` with JSON schema) or `client.messages.parse()`.\n- Always check `stop_reason` before reading content (handle `refusal` and `max_tokens`).\n- **Count tokens with `client.messages.countTokens()`**, never tiktoken or character estimates; savings must match Claude billing.\n- Prices in one config (`lib/pricing.ts`): model ID, input $/1M, output $/1M. Current (Nov 2026): `claude-opus-5-5` = **$4 input / $20 output per 1M tokens**.\n- Use SDK server-side refusal fallback so refusal won't break public demo: beta `server-side-fallback-2026-07-01`, `fallbacks: \"default\"`.\n- Read-back call must **not** see original text.\n\n## Pipeline data shape (all aligned by segment id)\n```ts\ntype Segment   = { id: number; text: string };        // from the deterministic splitter\ntype Compressed = { id: number; compressed: string }; // compress output (structured JSON)\ntype Decoded   = { id: number; decoded: string };     // read-back output (structured JSON)\ntype Verdict   = { id: number; label: \"SAFE\" | \"RISKY\" | \"LOST\"; reason: string };\n```\nRestore picks `compressed[id]` only if verdict SAFE **and** fewer tokens than `original[id]`; else keeps `original[id]`. So final tokens ≤ original tokens, always.\n\n## Provider\n- Anthropic API first. LLM calls behind small interface (`lib/llm.ts`) so Amazon Bedrock addable later; don't build Bedrock now.\n\n## Safety, limits (live demo public)\n- Cap input ~12,000 characters; friendly error above.\n- Simple per-IP rate limit on API routes.\n- API key server-only (`ANTHROPIC_API_KEY`); never sent to browser.\n- No key or limit hit: UI falls back to precomputed fixture results, says so clearly.\n\n## Code rules\n- Keep the pipeline pure where possible: `compress`, `readBack`, `audit`, `restore` and\n  `receipt` are separate functions with typed inputs and outputs.\n- Sentence splitting deterministic code, not LLM call.\n- No secrets in repo. `.env.example` placeholders only.\n- Accessibility: colour never only signal; respect `prefers-reduced-motion`; sound off by default, never autoplays.\n- Every inner scroll pane has `data-lenis-prevent`; no manual `ScrollTrigger.refresh()` in section components.\n": 1360
+  }
+}

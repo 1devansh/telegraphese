@@ -3,5 +3,225 @@
   "title": "Team code style guide",
   "description": "Lists of must / should rules with code identifiers.",
   "text": "# Code style for the payments service\n\nThese are the conventions that we would like every contributor to follow when they write code for this repository. Please read them carefully before you open your first pull request.\n\n## TypeScript\n- Use strict mode. The `any` type is not allowed, except in test files.\n- Prefer `type` aliases over `interface`, unless you are extending a third-party type.\n- Every exported function must have an explicit return type.\n- Money is always stored as an integer number of cents, never as a floating point number.\n\n## Errors\n- Throw `PaymentError` with one of the codes in `src/errors.ts`; do not throw plain strings.\n- Log errors with `logger.error()` and include the `requestId`, but never log card numbers, CVV codes, or full email addresses.\n\n## Tests\n- Every bug fix should come with a regression test that fails without the fix.\n- Integration tests must run against the sandbox API at https://sandbox.payments.example and must not hit production.\n\n## Pull requests\n- Keep pull requests under roughly 400 changed lines where possible, as smaller changes are much easier to review.\n- At least one approval from the `@payments-core` team is required before merging.\n",
-  "recorded": null
+  "recorded": {
+    "at": "2026-12-04T08:38:25.352Z",
+    "model": "claude-opus-5-5",
+    "result": {
+      "model": "claude-opus-5-5",
+      "segments": [
+        {
+          "id": 1,
+          "kind": "heading",
+          "prefix": "# ",
+          "original": "Code style for the payments service",
+          "compressed": "Payments service code style",
+          "decoded": "Payments service code style",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 2,
+          "kind": "sentence",
+          "prefix": "\n\n",
+          "original": "These are the conventions that we would like every contributor to follow when they write code for this repository.",
+          "compressed": "Conventions all contributors follow for this repo.",
+          "decoded": "These are the conventions that all contributors follow for this repo.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 3,
+          "kind": "sentence",
+          "prefix": " ",
+          "original": "Please read them carefully before you open your first pull request.",
+          "compressed": "Read carefully before first pull request.",
+          "decoded": "Read them carefully before your first pull request.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 4,
+          "kind": "heading",
+          "prefix": "\n\n## ",
+          "original": "TypeScript",
+          "compressed": "TypeScript",
+          "decoded": "TypeScript",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "original"
+        },
+        {
+          "id": 5,
+          "kind": "list",
+          "prefix": "\n- ",
+          "original": "Use strict mode. The `any` type is not allowed, except in test files.",
+          "compressed": "Use strict mode. No `any` type, except test files.",
+          "decoded": "Use strict mode. Do not use the `any` type, except in test files.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 6,
+          "kind": "list",
+          "prefix": "\n- ",
+          "original": "Prefer `type` aliases over `interface`, unless you are extending a third-party type.",
+          "compressed": "Prefer `type` aliases over `interface`, unless extending third-party type.",
+          "decoded": "Prefer `type` aliases over `interface`, unless you are extending a third-party type.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 7,
+          "kind": "list",
+          "prefix": "\n- ",
+          "original": "Every exported function must have an explicit return type.",
+          "compressed": "Exported functions must have explicit return type.",
+          "decoded": "Exported functions must have an explicit return type.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 8,
+          "kind": "list",
+          "prefix": "\n- ",
+          "original": "Money is always stored as an integer number of cents, never as a floating point number.",
+          "compressed": "Money always stored as integer cents, never floating point.",
+          "decoded": "Money is always stored as integer cents, never as floating point.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 9,
+          "kind": "heading",
+          "prefix": "\n\n## ",
+          "original": "Errors",
+          "compressed": "Errors",
+          "decoded": "Errors",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "original"
+        },
+        {
+          "id": 10,
+          "kind": "list",
+          "prefix": "\n- ",
+          "original": "Throw `PaymentError` with one of the codes in `src/errors.ts`; do not throw plain strings.",
+          "compressed": "Throw `PaymentError` with code from `src/errors.ts`; don't throw plain strings.",
+          "decoded": "Throw `PaymentError` with a code from `src/errors.ts`; do not throw plain strings.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 11,
+          "kind": "list",
+          "prefix": "\n- ",
+          "original": "Log errors with `logger.error()` and include the `requestId`, but never log card numbers, CVV codes, or full email addresses.",
+          "compressed": "Log errors via `logger.error()` with `requestId`; never log card numbers, CVV codes, full email addresses.",
+          "decoded": "Log errors via `logger.error()` with the `requestId`. Never log card numbers, CVV codes, or full email addresses.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 12,
+          "kind": "heading",
+          "prefix": "\n\n## ",
+          "original": "Tests",
+          "compressed": "Tests",
+          "decoded": "Tests",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "original"
+        },
+        {
+          "id": 13,
+          "kind": "list",
+          "prefix": "\n- ",
+          "original": "Every bug fix should come with a regression test that fails without the fix.",
+          "compressed": "Bug fixes should include regression test failing without fix.",
+          "decoded": "Bug fixes should include a regression test that fails without the fix.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 14,
+          "kind": "list",
+          "prefix": "\n- ",
+          "original": "Integration tests must run against the sandbox API at https://sandbox.payments.example and must not hit production.",
+          "compressed": "Integration tests must use sandbox API https://sandbox.payments.example; must not hit production.",
+          "decoded": "Integration tests must use the sandbox API at https://sandbox.payments.example; they must not hit production.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 15,
+          "kind": "heading",
+          "prefix": "\n\n## ",
+          "original": "Pull requests",
+          "compressed": "Pull requests",
+          "decoded": "Pull requests",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "original"
+        },
+        {
+          "id": 16,
+          "kind": "list",
+          "prefix": "\n- ",
+          "original": "Keep pull requests under roughly 400 changed lines where possible, as smaller changes are much easier to review.",
+          "compressed": "Keep PRs under ~400 changed lines where possible; smaller easier to review.",
+          "decoded": "Keep PRs under about 400 changed lines where possible, because smaller PRs are easier to review.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        },
+        {
+          "id": 17,
+          "kind": "list",
+          "prefix": "\n- ",
+          "original": "At least one approval from the `@payments-core` team is required before merging.",
+          "compressed": "Merging requires at least one `@payments-core` approval.",
+          "decoded": "Merging requires at least one approval from `@payments-core`.",
+          "label": "SAFE",
+          "reason": "All facts and constraints kept.",
+          "used": "compressed"
+        }
+      ],
+      "trailing": "\n",
+      "compressedText": "# Payments service code style\n\nConventions all contributors follow for this repo. Read carefully before first pull request.\n\n## TypeScript\n- Use strict mode. No `any` type, except test files.\n- Prefer `type` aliases over `interface`, unless extending third-party type.\n- Exported functions must have explicit return type.\n- Money always stored as integer cents, never floating point.\n\n## Errors\n- Throw `PaymentError` with code from `src/errors.ts`; don't throw plain strings.\n- Log errors via `logger.error()` with `requestId`; never log card numbers, CVV codes, full email addresses.\n\n## Tests\n- Bug fixes should include regression test failing without fix.\n- Integration tests must use sandbox API https://sandbox.payments.example; must not hit production.\n\n## Pull requests\n- Keep PRs under ~400 changed lines where possible; smaller easier to review.\n- Merging requires at least one `@payments-core` approval.\n",
+      "finalText": "# Payments service code style\n\nConventions all contributors follow for this repo. Read carefully before first pull request.\n\n## TypeScript\n- Use strict mode. No `any` type, except test files.\n- Prefer `type` aliases over `interface`, unless extending third-party type.\n- Exported functions must have explicit return type.\n- Money always stored as integer cents, never floating point.\n\n## Errors\n- Throw `PaymentError` with code from `src/errors.ts`; don't throw plain strings.\n- Log errors via `logger.error()` with `requestId`; never log card numbers, CVV codes, full email addresses.\n\n## Tests\n- Bug fixes should include regression test failing without fix.\n- Integration tests must use sandbox API https://sandbox.payments.example; must not hit production.\n\n## Pull requests\n- Keep PRs under ~400 changed lines where possible; smaller easier to review.\n- Merging requires at least one `@payments-core` approval.\n",
+      "finalGuardApplied": false,
+      "receipt": {
+        "model": "claude-opus-5-5",
+        "price": {
+          "inputPerMTok": 4,
+          "outputPerMTok": 20
+        },
+        "tokens": {
+          "original": 380,
+          "compressed": 319,
+          "final": 319
+        },
+        "percentSaved": 16.1,
+        "dollarsSavedPerCall": 0.000244,
+        "dollarsSavedPer1000": 0.244,
+        "counts": {
+          "SAFE": 17,
+          "RISKY": 0,
+          "LOST": 0
+        },
+        "fidelityLabel": "LLM-judged: 17 of 17 segments SAFE"
+      }
+    }
+  }
 }

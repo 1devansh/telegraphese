@@ -1,0 +1,204 @@
+{
+  "synthetic": false,
+  "model": "claude-opus-5-5",
+  "text": "You are an autonomous research agent with access to the tools described below. Your job is to answer the user's question by gathering evidence, and you should think carefully about which tool is the most appropriate one to use at each step.\n\n## Tools\n- `search_web(query)` returns up to 10 results. You should use it for anything that might have changed after 2025.\n- `fetch_page(url)` returns the page text, truncated to 20,000 characters.\n- `run_python(code)` runs code in a sandbox with no network access and a 30-second time limit.\n\n## Rules\n1. Never call `fetch_page` on a URL that you have not first seen in a `search_web` result.\n2. Make at most 8 tool calls in total before you give your final answer.\n3. If two sources disagree, you must cite both and explain the disagreement rather than picking one.\n4. Do not run code that writes files outside `/tmp`.\n\nWhen you are finished, please reply using exactly this JSON shape, and do not include any other text before or after it:\n\n```json\n{\n  \"answer\": \"string\",\n  \"sources\": [\"url\"],\n  \"confidence\": \"low | medium | high\"\n}\n```\n",
+  "responses": {
+    "compress": [
+      {
+        "segments": [
+          {
+            "id": 1,
+            "compressed": "Autonomous research agent; tools below."
+          },
+          {
+            "id": 2,
+            "compressed": "Answer user's question by gathering evidence; should choose most appropriate tool each step."
+          },
+          {
+            "id": 3,
+            "compressed": "Tools"
+          },
+          {
+            "id": 4,
+            "compressed": "`search_web(query)` returns up to 10 results. Should use for anything possibly changed after 2025."
+          },
+          {
+            "id": 5,
+            "compressed": "`fetch_page(url)` returns page text, truncated to 20,000 characters."
+          },
+          {
+            "id": 6,
+            "compressed": "`run_python(code)` runs code in sandbox; no network, 30-second limit."
+          },
+          {
+            "id": 7,
+            "compressed": "Rules"
+          },
+          {
+            "id": 8,
+            "compressed": "Never call `fetch_page` on URL not first seen in `search_web` result."
+          },
+          {
+            "id": 9,
+            "compressed": "At most 8 tool calls total before final answer."
+          },
+          {
+            "id": 10,
+            "compressed": "If sources disagree, must cite both and explain disagreement, not pick one."
+          },
+          {
+            "id": 11,
+            "compressed": "Don't run code writing files outside `/tmp`."
+          },
+          {
+            "id": 12,
+            "compressed": "When finished, reply in exactly this JSON shape, no other text before or after:"
+          }
+        ]
+      }
+    ],
+    "readBack": [
+      {
+        "segments": [
+          {
+            "id": 1,
+            "decoded": "You are an autonomous research agent, and the tools available to you are listed below."
+          },
+          {
+            "id": 2,
+            "decoded": "Answer the user's question by gathering evidence. At each step, you should choose the most appropriate tool."
+          },
+          {
+            "id": 3,
+            "decoded": "Tools"
+          },
+          {
+            "id": 4,
+            "decoded": "`search_web(query)` returns up to 10 results. You should use it for anything that may have changed after 2025."
+          },
+          {
+            "id": 5,
+            "decoded": "`fetch_page(url)` returns the text of a page, truncated to 20,000 characters."
+          },
+          {
+            "id": 6,
+            "decoded": "`run_python(code)` runs code in a sandbox. It has no network access and a 30-second time limit."
+          },
+          {
+            "id": 7,
+            "decoded": "Rules"
+          },
+          {
+            "id": 8,
+            "decoded": "Never call `fetch_page` on a URL unless you first saw it in a `search_web` result."
+          },
+          {
+            "id": 9,
+            "decoded": "Make at most 8 tool calls in total before giving your final answer."
+          },
+          {
+            "id": 10,
+            "decoded": "If sources disagree, you must cite both of them and explain the disagreement rather than picking one."
+          },
+          {
+            "id": 11,
+            "decoded": "Do not run code that writes files outside `/tmp`."
+          },
+          {
+            "id": 12,
+            "decoded": "When you are finished, reply in exactly this JSON shape, with no other text before or after it:"
+          }
+        ]
+      }
+    ],
+    "audit": [
+      {
+        "verdicts": [
+          {
+            "id": 1,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 2,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 3,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 4,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 5,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 6,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 7,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 8,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 9,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 10,
+            "label": "RISKY",
+            "reason": "'Two sources' became 'sources', so 'cite both' is ambiguous when more than two sources disagree."
+          },
+          {
+            "id": 11,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          },
+          {
+            "id": 12,
+            "label": "SAFE",
+            "reason": "All facts and constraints kept."
+          }
+        ]
+      }
+    ]
+  },
+  "tokens": {
+    "You are an autonomous research agent with access to the tools described below.": 27,
+    "Your job is to answer the user's question by gathering evidence, and you should think carefully about which tool is the most appropriate one to use at each step.": 52,
+    "`search_web(query)` returns up to 10 results. You should use it for anything that might have changed after 2025.": 42,
+    "Answer user's question by gathering evidence; should choose most appropriate tool each step.": 35,
+    "Autonomous research agent; tools below.": 21,
+    "`fetch_page(url)` returns the page text, truncated to 20,000 characters.": 36,
+    "`run_python(code)` runs code in a sandbox with no network access and a 30-second time limit.": 39,
+    "`run_python(code)` runs code in sandbox; no network, 30-second limit.": 35,
+    "`search_web(query)` returns up to 10 results. Should use for anything possibly changed after 2025.": 41,
+    "`fetch_page(url)` returns page text, truncated to 20,000 characters.": 35,
+    "Never call `fetch_page` on URL not first seen in `search_web` result.": 33,
+    "Make at most 8 tool calls in total before you give your final answer.": 29,
+    "At most 8 tool calls total before final answer.": 23,
+    "Do not run code that writes files outside `/tmp`.": 26,
+    "Never call `fetch_page` on a URL that you have not first seen in a `search_web` result.": 38,
+    "When finished, reply in exactly this JSON shape, no other text before or after:": 32,
+    "When you are finished, please reply using exactly this JSON shape, and do not include any other text before or after it:": 40,
+    "Don't run code writing files outside `/tmp`.": 25,
+    "Autonomous research agent; tools below. Answer user's question by gathering evidence; should choose most appropriate tool each step.\n\n## Tools\n- `search_web(query)` returns up to 10 results. Should use for anything possibly changed after 2025.\n- `fetch_page(url)` returns page text, truncated to 20,000 characters.\n- `run_python(code)` runs code in sandbox; no network, 30-second limit.\n\n## Rules\n1. Never call `fetch_page` on URL not first seen in `search_web` result.\n2. At most 8 tool calls total before final answer.\n3. If sources disagree, must cite both and explain disagreement, not pick one.\n4. Don't run code writing files outside `/tmp`.\n\nWhen finished, reply in exactly this JSON shape, no other text before or after:\n\n```json\n{\n  \"answer\": \"string\",\n  \"sources\": [\"url\"],\n  \"confidence\": \"low | medium | high\"\n}\n```\n": 313,
+    "You are an autonomous research agent with access to the tools described below. Your job is to answer the user's question by gathering evidence, and you should think carefully about which tool is the most appropriate one to use at each step.\n\n## Tools\n- `search_web(query)` returns up to 10 results. You should use it for anything that might have changed after 2025.\n- `fetch_page(url)` returns the page text, truncated to 20,000 characters.\n- `run_python(code)` runs code in a sandbox with no network access and a 30-second time limit.\n\n## Rules\n1. Never call `fetch_page` on a URL that you have not first seen in a `search_web` result.\n2. Make at most 8 tool calls in total before you give your final answer.\n3. If two sources disagree, you must cite both and explain the disagreement rather than picking one.\n4. Do not run code that writes files outside `/tmp`.\n\nWhen you are finished, please reply using exactly this JSON shape, and do not include any other text before or after it:\n\n```json\n{\n  \"answer\": \"string\",\n  \"sources\": [\"url\"],\n  \"confidence\": \"low | medium | high\"\n}\n```\n": 366,
+    "Autonomous research agent; tools below. Answer user's question by gathering evidence; should choose most appropriate tool each step.\n\n## Tools\n- `search_web(query)` returns up to 10 results. Should use for anything possibly changed after 2025.\n- `fetch_page(url)` returns page text, truncated to 20,000 characters.\n- `run_python(code)` runs code in sandbox; no network, 30-second limit.\n\n## Rules\n1. Never call `fetch_page` on URL not first seen in `search_web` result.\n2. At most 8 tool calls total before final answer.\n3. If two sources disagree, you must cite both and explain the disagreement rather than picking one.\n4. Don't run code writing files outside `/tmp`.\n\nWhen finished, reply in exactly this JSON shape, no other text before or after:\n\n```json\n{\n  \"answer\": \"string\",\n  \"sources\": [\"url\"],\n  \"confidence\": \"low | medium | high\"\n}\n```\n": 317
+  }
+}

@@ -2,7 +2,8 @@
 
 import type { Compressed, Decoded, PipelineEvent, PipelineResult, SplitResult, Used, Verdict } from "../types";
 
-export type FixtureReason = "no_key" | "rate_limited" | "live_error";
+/** Why a recorded run is on screen. "sample": an unedited bundled sample replays its recording, saving a paid live call. */
+export type FixtureReason = "sample" | "no_key" | "rate_limited" | "live_error";
 
 export type OfficeState = {
   runId: number;
