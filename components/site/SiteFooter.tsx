@@ -4,7 +4,7 @@ const STOP = toMorse("STOP");
 
 export function SiteFooter() {
   return (
-    <footer className="relative overflow-hidden border-t border-walnut-edge bg-soot">
+    <footer className="relative overflow-hidden bg-soot">
       <div className="mx-auto max-w-[88rem] px-4 pb-8 pt-14 sm:px-6 lg:px-10">
         <div className="flex flex-wrap items-start justify-between gap-x-12 gap-y-6">
           <p className="max-w-[68ch] text-[0.95rem] leading-relaxed text-cream-dim">
@@ -23,6 +23,9 @@ export function SiteFooter() {
             {STOP}
           </span>
           <span>STOP</span>
+        </p>
+        <p className="mt-3 font-mono text-[0.7rem] uppercase tracking-[0.18em] text-brass opacity-60">
+          Open past midnight &middot; 31 Oct
         </p>
       </div>
       <p

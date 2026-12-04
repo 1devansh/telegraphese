@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type CSSProperties } from "react";
 
 type Tag = "h1" | "h2" | "h3" | "p";
 
@@ -21,6 +21,8 @@ type Props = {
 export function SplitWords({ as: Tag = "h2", text, id, className, italicWords = [], accentClassName = "italic" }: Props) {
   const lines = text.split("\n").map((line) => line.split(/\s+/).filter(Boolean));
   const accent = new Set(italicWords);
+  // Running word index across lines, exposed as `--i` for CSS staggers.
+  const offsets = lines.map((_, l) => lines.slice(0, l).reduce((n, ws) => n + ws.length, 0));
   return (
     <Tag id={id} className={className}>
       <span className="sr-only">{text.replace(/\s*\n\s*/g, " ")}</span>
@@ -32,7 +34,12 @@ export function SplitWords({ as: Tag = "h2", text, id, className, italicWords = 
               <Fragment key={w}>
                 {w > 0 && " "}
                 <span className="split-mask">
-                  <span className={`split-word${accent.has(word) ? ` ${accentClassName}` : ""}`}>{word}</span>
+                  <span
+                    className={`split-word${accent.has(word) ? ` ${accentClassName}` : ""}`}
+                    style={{ "--i": (offsets[l] ?? 0) + w } as CSSProperties}
+                  >
+                    {word}
+                  </span>
                 </span>
               </Fragment>
             ))}

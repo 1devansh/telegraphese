@@ -6,7 +6,7 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useRef } from "react";
 import { registerGsap } from "./SmoothScroll";
 import { SplitWords } from "./SplitWords";
-import { MOTION_OK, useReveal } from "./useReveal";
+import { ENTER, MOTION_OK, useReveal } from "./useReveal";
 
 registerGsap();
 
@@ -48,6 +48,16 @@ export function HowItWorks() {
       mm.add(MOTION_OK, () => {
         const steps = [...section.querySelectorAll<HTMLElement>(".how-step")];
         steps.forEach((step, i) => {
+          const row = step.querySelector(".how-row");
+          if (row) {
+            gsap.from(row, {
+              y: 24,
+              autoAlpha: 0,
+              duration: ENTER.duration,
+              ease: ENTER.ease,
+              scrollTrigger: { trigger: step, start: ENTER.start, once: true },
+            });
+          }
           // The wire segment above this step's terminal: the lead-in for the first, else the previous step's.
           const fill = i === 0 ? step.querySelector(".how-lead .how-fill") : steps[i - 1].querySelector(".how-seg .how-fill");
           if (fill) {

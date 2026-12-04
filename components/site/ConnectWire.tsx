@@ -5,7 +5,7 @@ import { gsap } from "gsap";
 import { useEffect, useRef, useState } from "react";
 import { registerGsap } from "./SmoothScroll";
 import { SplitWords } from "./SplitWords";
-import { MOTION_OK, useReveal } from "./useReveal";
+import { ENTER, MOTION_OK, useReveal } from "./useReveal";
 import "./story.css";
 
 registerGsap();
@@ -108,8 +108,8 @@ export function ConnectWire() {
             x: -40,
             autoAlpha: 0,
             duration: 1.1,
-            ease: "expo.out",
-            scrollTrigger: { trigger: plate, start: "top 85%", once: true },
+            ease: ENTER.ease,
+            scrollTrigger: { trigger: plate, start: ENTER.start, once: true },
           });
         }
         section.querySelectorAll<HTMLElement>(".cw-slip").forEach((slip, i) => {
@@ -117,9 +117,9 @@ export function ConnectWire() {
             y: 28,
             rotate: i % 2 === 0 ? -1.2 : 1.2,
             autoAlpha: 0,
-            duration: 0.9,
-            ease: "expo.out",
-            scrollTrigger: { trigger: slip, start: "top 88%", once: true },
+            duration: ENTER.duration,
+            ease: ENTER.ease,
+            scrollTrigger: { trigger: slip, start: ENTER.start, once: true },
           });
         });
       });
@@ -190,7 +190,7 @@ export function ConnectWire() {
         </div>
 
         <div className="mt-16 grid gap-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start">
-          <div>
+          <div className="reveal-fade">
             <h3 className="eyebrow">Tools on this line</h3>
             <ul className="mt-6">
               {TOOLS.map((t) => (

@@ -2,7 +2,7 @@
 
 import { Environment, Lightformer, Sparkles } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import {
   AdditiveBlending,
   BackSide,
@@ -14,9 +14,12 @@ import {
   ShaderMaterial,
   SpriteMaterial,
   Vector2,
+  type Group,
+  type Mesh,
   type PointLight,
 } from "three";
 import { CHIMNEY_GAIN, GAS, SPECTRAL, type SceneMaterials } from "./materials";
+import { freeze, useMergeStatic } from "./mergeStatic";
 import { wireNow, type WireSignals } from "./useWireSignals";
 
 /** Front face of the office's back wall. */
@@ -30,6 +33,15 @@ const WAINSCOT_TOP = 0.22;
 /** The desk lamp stands at the far left of the desk (x is chosen per aspect ratio by the scene). */
 export const LAMP_Z = 0.8;
 export const FLAME_Y = 0.53;
+/** Top of the lamp's glass chimney, above the desk. */
+export const CHIMNEY_TOP_Y = 0.755;
+/** The moon, seen through the window. */
+export const MOON_POS: readonly [number, number, number] = [54, 7.7, -110];
+export const MOON_ROT_Y = -0.44;
+const FLAME_SCALE = [0.016, 0.042, 0.016] as const;
+const WASH_INTENSITY = 0.58;
+/** How far the lamp-light dust drifts away from the pointer (world units). */
+const DUST_SHY = [0.12, 0.06] as const;
 
 const SKY_VERTEX = /* glsl */ `
   varying vec3 vDir;
@@ -110,32 +122,36 @@ function chimneyGeometry(): LatheGeometry {
 }
 
 /** A brass table lamp standing on the desk: base, stem, font, burner and glass chimney. */
-function DeskLamp({ m, chimney, x }: { m: SceneMaterials; chimney: LatheGeometry; x: number }) {
+function DeskLamp({ m, chimney, x, flame }: { m: SceneMaterials; chimney: LatheGeometry; x: number; flame: RefObject<Mesh | null> }) {
+  const parts = useRef<Group>(null);
+  useMergeStatic(parts);
   return (
     <group position={[x, 0, LAMP_Z]}>
-      <mesh material={m.brass} position={[0, 0.015, 0]}>
-        <cylinderGeometry args={[0.13, 0.15, 0.03, 40]} />
-      </mesh>
-      <mesh material={m.brass} position={[0, 0.03, 0]} scale={[1, 0.35, 1]}>
-        <sphereGeometry args={[0.11, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
-      </mesh>
-      <mesh material={m.brass} position={[0, 0.17, 0]} castShadow>
-        <cylinderGeometry args={[0.018, 0.026, 0.24, 16]} />
-      </mesh>
-      <mesh material={m.darkBrass} position={[0, 0.16, 0]}>
-        <torusGeometry args={[0.028, 0.01, 8, 24]} />
-      </mesh>
-      {/* The font and burner shade the desk directly under the flame, as a real lamp does. */}
-      <mesh material={m.brass} position={[0, 0.34, 0]} scale={[1, 0.75, 1]} castShadow>
-        <sphereGeometry args={[0.085, 32, 16]} />
-      </mesh>
-      <mesh material={m.darkBrass} position={[0, 0.425, 0]} castShadow>
-        <cylinderGeometry args={[0.042, 0.05, 0.05, 20]} />
-      </mesh>
-      <mesh material={m.darkBrass} position={[0, 0.452, 0]} rotation={[Math.PI / 2, 0, 0]}>
-        <torusGeometry args={[0.05, 0.006, 6, 28]} />
-      </mesh>
-      <mesh material={m.flame} position={[0, FLAME_Y, 0]} scale={[0.016, 0.042, 0.016]}>
+      <group ref={parts}>
+        <mesh material={m.brass} position={[0, 0.015, 0]}>
+          <cylinderGeometry args={[0.13, 0.15, 0.03, 40]} />
+        </mesh>
+        <mesh material={m.brass} position={[0, 0.03, 0]} scale={[1, 0.35, 1]}>
+          <sphereGeometry args={[0.11, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2]} />
+        </mesh>
+        <mesh material={m.brass} position={[0, 0.17, 0]} castShadow>
+          <cylinderGeometry args={[0.018, 0.026, 0.24, 16]} />
+        </mesh>
+        <mesh material={m.darkBrass} position={[0, 0.16, 0]}>
+          <torusGeometry args={[0.028, 0.01, 8, 24]} />
+        </mesh>
+        {/* The font and burner shade the desk directly under the flame, as a real lamp does. */}
+        <mesh material={m.brass} position={[0, 0.34, 0]} scale={[1, 0.75, 1]} castShadow>
+          <sphereGeometry args={[0.085, 32, 16]} />
+        </mesh>
+        <mesh material={m.darkBrass} position={[0, 0.425, 0]} castShadow>
+          <cylinderGeometry args={[0.042, 0.05, 0.05, 20]} />
+        </mesh>
+        <mesh material={m.darkBrass} position={[0, 0.452, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.05, 0.006, 6, 28]} />
+        </mesh>
+      </group>
+      <mesh ref={flame} material={m.flame} position={[0, FLAME_Y, 0]} scale={FLAME_SCALE}>
         <sphereGeometry args={[1, 12, 10]} />
       </mesh>
       <mesh geometry={chimney} material={m.chimney} position={[0, 0.455, 0]} />
@@ -166,63 +182,66 @@ function OfficeWall({ m }: { m: SceneMaterials }) {
   const xc = (x0 + x1) / 2;
   const f = 0.1; // frame member width
   const fz = WALL_Z + 0.05;
+  const parts = useRef<Group>(null);
+  useMergeStatic(parts);
   return (
-    <group>
-      {plaster.map(([a, b, c, e], i) => (
-        <mesh key={i} material={m.plaster} position={[(a + b) / 2, (c + e) / 2, z]} receiveShadow>
-          <boxGeometry args={[b - a, e - c, d]} />
+    <group matrixAutoUpdate={false}>
+      <group ref={parts}>
+        {plaster.map(([a, b, c, e], i) => (
+          <mesh key={i} material={m.plaster} position={[(a + b) / 2, (c + e) / 2, z]} receiveShadow>
+            <boxGeometry args={[b - a, e - c, d]} />
+          </mesh>
+        ))}
+        {/* Wainscot with raised panels and a chair rail */}
+        <mesh material={m.wainscot} position={[(left + right) / 2, (WAINSCOT_TOP - 3) / 2, z + 0.02]} receiveShadow>
+          <boxGeometry args={[right - left, WAINSCOT_TOP + 3, d]} />
         </mesh>
-      ))}
-      {/* Wainscot with raised panels and a chair rail */}
-      <mesh material={m.wainscot} position={[(left + right) / 2, (WAINSCOT_TOP - 3) / 2, z + 0.02]} receiveShadow>
-        <boxGeometry args={[right - left, WAINSCOT_TOP + 3, d]} />
-      </mesh>
-      {panels.map((x) => (
-        <mesh key={x} material={m.wainscot} position={[x, -0.25, WALL_Z + 0.032]} receiveShadow>
-          <boxGeometry args={[0.7, 0.62, 0.025]} />
+        {panels.map((x) => (
+          <mesh key={x} material={m.wainscot} position={[x, -0.25, WALL_Z + 0.032]} receiveShadow>
+            <boxGeometry args={[0.7, 0.62, 0.025]} />
+          </mesh>
+        ))}
+        <mesh material={m.frameWood} position={[(left + right) / 2, WAINSCOT_TOP, WALL_Z + 0.05]} receiveShadow>
+          <boxGeometry args={[right - left, 0.05, 0.06]} />
         </mesh>
-      ))}
-      <mesh material={m.frameWood} position={[(left + right) / 2, WAINSCOT_TOP, WALL_Z + 0.05]} receiveShadow>
-        <boxGeometry args={[right - left, 0.05, 0.06]} />
-      </mesh>
 
-      {/* Window frame: jambs, head, sill, a mullion and two muntins (2 x 3 panes) */}
-      <mesh material={m.frameWood} position={[x0 - f / 2 + 0.02, (y0 + y1) / 2, fz]} receiveShadow>
-        <boxGeometry args={[f, h + 2 * f, 0.18]} />
-      </mesh>
-      <mesh material={m.frameWood} position={[x1 + f / 2 - 0.02, (y0 + y1) / 2, fz]} receiveShadow>
-        <boxGeometry args={[f, h + 2 * f, 0.18]} />
-      </mesh>
-      <mesh material={m.frameWood} position={[xc, y1 + f / 2 - 0.02, fz]} receiveShadow>
-        <boxGeometry args={[x1 - x0 + 2 * f, f, 0.18]} />
-      </mesh>
-      <mesh material={m.frameWood} position={[xc, y0 - 0.03, WALL_Z + 0.1]} receiveShadow>
-        <boxGeometry args={[x1 - x0 + 3 * f, 0.07, 0.28]} />
-      </mesh>
-      <mesh material={m.frameWood} position={[xc, (y0 + y1) / 2, WALL_Z - 0.02]}>
-        <boxGeometry args={[0.035, h, 0.05]} />
-      </mesh>
-      {[1, 2].map((k) => (
-        <mesh key={k} material={m.frameWood} position={[xc, y0 + (h * k) / 3, WALL_Z - 0.02]}>
-          <boxGeometry args={[x1 - x0, 0.035, 0.05]} />
+        {/* Window frame: jambs, head, sill, a mullion and two muntins (2 x 3 panes) */}
+        <mesh material={m.frameWood} position={[x0 - f / 2 + 0.02, (y0 + y1) / 2, fz]} receiveShadow>
+          <boxGeometry args={[f, h + 2 * f, 0.18]} />
         </mesh>
-      ))}
+        <mesh material={m.frameWood} position={[x1 + f / 2 - 0.02, (y0 + y1) / 2, fz]} receiveShadow>
+          <boxGeometry args={[f, h + 2 * f, 0.18]} />
+        </mesh>
+        <mesh material={m.frameWood} position={[xc, y1 + f / 2 - 0.02, fz]} receiveShadow>
+          <boxGeometry args={[x1 - x0 + 2 * f, f, 0.18]} />
+        </mesh>
+        <mesh material={m.frameWood} position={[xc, y0 - 0.03, WALL_Z + 0.1]} receiveShadow>
+          <boxGeometry args={[x1 - x0 + 3 * f, 0.07, 0.28]} />
+        </mesh>
+        <mesh material={m.frameWood} position={[xc, (y0 + y1) / 2, WALL_Z - 0.02]}>
+          <boxGeometry args={[0.035, h, 0.05]} />
+        </mesh>
+        {[1, 2].map((k) => (
+          <mesh key={k} material={m.frameWood} position={[xc, y0 + (h * k) / 3, WALL_Z - 0.02]}>
+            <boxGeometry args={[x1 - x0, 0.035, 0.05]} />
+          </mesh>
+        ))}
+        {/* Porcelain insulator on a bracket on the left jamb, where the line wire is tied off */}
+        <group position={[WINDOW_INSULATOR_TIE[0], WINDOW_INSULATOR_TIE[1] - 0.075, WINDOW_INSULATOR_TIE[2]]}>
+          <mesh material={m.darkBrass} position={[0, -0.01, -0.07]}>
+            <boxGeometry args={[0.02, 0.02, 0.14]} />
+          </mesh>
+          <mesh material={m.porcelain} position={[0, 0.035, 0]}>
+            <cylinderGeometry args={[0.022, 0.03, 0.06, 16]} />
+          </mesh>
+          <mesh material={m.porcelain} position={[0, 0.065, 0]} scale={[1, 0.6, 1]}>
+            <sphereGeometry args={[0.022, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
+          </mesh>
+        </group>
+      </group>
       <mesh material={m.windowGlass} position={[xc, (y0 + y1) / 2, WALL_Z - 0.03]} renderOrder={2}>
         <planeGeometry args={[x1 - x0, h]} />
       </mesh>
-
-      {/* Porcelain insulator on a bracket on the left jamb, where the line wire is tied off */}
-      <group position={[WINDOW_INSULATOR_TIE[0], WINDOW_INSULATOR_TIE[1] - 0.075, WINDOW_INSULATOR_TIE[2]]}>
-        <mesh material={m.darkBrass} position={[0, -0.01, -0.07]}>
-          <boxGeometry args={[0.02, 0.02, 0.14]} />
-        </mesh>
-        <mesh material={m.porcelain} position={[0, 0.035, 0]}>
-          <cylinderGeometry args={[0.022, 0.03, 0.06, 16]} />
-        </mesh>
-        <mesh material={m.porcelain} position={[0, 0.065, 0]} scale={[1, 0.6, 1]}>
-          <sphereGeometry args={[0.022, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        </mesh>
-      </group>
     </group>
   );
 }
@@ -233,50 +252,56 @@ const BANKER_BULB_Y = 0.43;
 /** Where the banker's lamp aims: between the key and the sounder. */
 const BANKER_TARGET: [number, number, number] = [2.3, 0.05, 0.45];
 
-function BankersLamp({ m }: { m: SceneMaterials }) {
+function BankersLamp({ m, shadowSize }: { m: SceneMaterials; shadowSize: number }) {
   const [target] = useState(() => new Object3D());
+  const root = useRef<Group>(null);
+  const parts = useRef<Group>(null);
+  useMergeStatic(parts);
+  useLayoutEffect(() => freeze(root.current), []);
   const shadeR = 0.09;
   const shadeLen = 0.36;
   return (
     <>
       <primitive object={target} position={BANKER_TARGET} />
-      <group position={BANKER} rotation={[0, 0.5, 0]}>
-        <mesh material={m.brass} position={[0, 0.016, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.1, 0.115, 0.032, 36]} />
-        </mesh>
-        <mesh material={m.brass} position={[0, 0.034, 0]} scale={[1, 0.3, 1]} castShadow>
-          <sphereGeometry args={[0.08, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
-        </mesh>
-        <mesh material={m.brass} position={[0, 0.22, 0]} castShadow>
-          <cylinderGeometry args={[0.011, 0.014, 0.36, 14]} />
-        </mesh>
-        {/* Harp holding the shade */}
-        <mesh material={m.darkBrass} position={[0, BANKER_BULB_Y + 0.02, 0]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.007, 0.007, shadeLen - 0.04, 8]} />
-        </mesh>
-        {/* Green glass shade: a half-cylinder trough, open underneath */}
-        <group position={[0, BANKER_BULB_Y, 0]}>
-          <mesh material={m.bankerShade} rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[shadeR, shadeR, shadeLen, 32, 1, true, 0, Math.PI]} />
+      <group ref={root} position={BANKER} rotation={[0, 0.5, 0]}>
+        <group ref={parts}>
+          <mesh material={m.brass} position={[0, 0.016, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.1, 0.115, 0.032, 36]} />
           </mesh>
-          {/* Lit underside: the inside of the trough, seen from below */}
-          <mesh rotation={[0, 0, Math.PI / 2]}>
-            <cylinderGeometry args={[shadeR - 0.004, shadeR - 0.004, shadeLen - 0.004, 32, 1, true, 0, Math.PI]} />
-            <meshBasicMaterial color="#f2b770" side={BackSide} toneMapped={false} />
+          <mesh material={m.brass} position={[0, 0.034, 0]} scale={[1, 0.3, 1]} castShadow>
+            <sphereGeometry args={[0.08, 28, 10, 0, Math.PI * 2, 0, Math.PI / 2]} />
           </mesh>
-          {[-1, 1].map((s) => (
-            <mesh key={s} material={m.bankerShade} position={[(s * shadeLen) / 2, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
-              <circleGeometry args={[shadeR, 24, 0, Math.PI]} />
+          <mesh material={m.brass} position={[0, 0.22, 0]} castShadow>
+            <cylinderGeometry args={[0.011, 0.014, 0.36, 14]} />
+          </mesh>
+          {/* Harp holding the shade */}
+          <mesh material={m.darkBrass} position={[0, BANKER_BULB_Y + 0.02, 0]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.007, 0.007, shadeLen - 0.04, 8]} />
+          </mesh>
+          {/* Green glass shade: a half-cylinder trough, open underneath */}
+          <group position={[0, BANKER_BULB_Y, 0]}>
+            <mesh material={m.bankerShade} rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[shadeR, shadeR, shadeLen, 32, 1, true, 0, Math.PI]} />
             </mesh>
-          ))}
-          <mesh material={m.bankerGlow} position={[0, 0.01, 0]} scale={[2.6, 1, 1]}>
-            <sphereGeometry args={[0.022, 16, 10]} />
+            {/* Lit underside: the inside of the trough, seen from below */}
+            <mesh rotation={[0, 0, Math.PI / 2]}>
+              <cylinderGeometry args={[shadeR - 0.004, shadeR - 0.004, shadeLen - 0.004, 32, 1, true, 0, Math.PI]} />
+              <meshBasicMaterial color="#f2b770" side={BackSide} toneMapped={false} />
+            </mesh>
+            {[-1, 1].map((s) => (
+              <mesh key={s} material={m.bankerShade} position={[(s * shadeLen) / 2, 0, 0]} rotation={[0, Math.PI / 2, 0]}>
+                <circleGeometry args={[shadeR, 24, 0, Math.PI]} />
+              </mesh>
+            ))}
+            <mesh material={m.bankerGlow} position={[0, 0.01, 0]} scale={[2.6, 1, 1]}>
+              <sphereGeometry args={[0.022, 16, 10]} />
+            </mesh>
+          </group>
+          {/* Pull chain */}
+          <mesh material={m.darkBrass} position={[0.07, BANKER_BULB_Y - 0.07, 0.05]}>
+            <cylinderGeometry args={[0.0025, 0.0025, 0.1, 4]} />
           </mesh>
         </group>
-        {/* Pull chain */}
-        <mesh material={m.darkBrass} position={[0.07, BANKER_BULB_Y - 0.07, 0.05]}>
-          <cylinderGeometry args={[0.0025, 0.0025, 0.1, 4]} />
-        </mesh>
       </group>
       {/* The warm key light, aimed down-left onto the instruments and slips */}
       <spotLight
@@ -289,29 +314,48 @@ function BankersLamp({ m }: { m: SceneMaterials }) {
         distance={0}
         decay={2}
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        shadow-mapSize-width={shadowSize}
+        shadow-mapSize-height={shadowSize}
         shadow-bias={-0.0012}
         shadow-radius={3}
         shadow-camera-near={0.05}
       />
-      {/* Spill from the bulb: lights the wall behind with a soft warm falloff */}
-      <pointLight position={[BANKER[0], BANKER_BULB_Y + 0.05, BANKER[2] - 0.15]} color="#f7c37a" intensity={0.5} distance={0} decay={2} />
     </>
   );
 }
 
-type Props = {  m: SceneMaterials;
+type Props = {
+  m: SceneMaterials;
   signals: WireSignals;
   lowPower: boolean;
   narrow: boolean;
   /** Lamp x on the desk, so it stands at the frame's left edge whatever the aspect ratio. */
   lampX: number;
+  /** Multiplier on the drifting mote counts (lower on the cheapest quality tier). */
+  sparkleScale?: number;
+  /** Shadow map size of the banker's lamp spot (the only shadow-casting light). */
+  shadowSize?: number;
 };
 
 /** The room (back wall, window, desk lamp), the night seen through the window, and the lights. */
-export function Atmosphere({ m, signals, lowPower, narrow, lampX }: Props) {
+export function Atmosphere({ m, signals, lowPower, narrow, lampX, sparkleScale = 1, shadowSize = 1024 }: Props) {
   const lamp = useRef<PointLight>(null);
+  const wash = useRef<PointLight>(null);
+  const flame = useRef<Mesh>(null);
+  const dust = useRef<Group>(null);
+  const moon = useRef<Group>(null);
+  // Mouse position (-1..1 across the window); touch drags scroll the page and are ignored.
+  const pointer = useRef({ x: 0, y: 0 });
+  useEffect(() => {
+    const move = (e: PointerEvent) => {
+      if (e.pointerType === "touch") return;
+      pointer.current.x = (e.clientX / window.innerWidth) * 2 - 1;
+      pointer.current.y = (e.clientY / window.innerHeight) * 2 - 1;
+    };
+    window.addEventListener("pointermove", move, { passive: true });
+    return () => window.removeEventListener("pointermove", move);
+  }, []);
+  useLayoutEffect(() => freeze(moon.current), []);
 
   const sky = useMemo(
     () =>
@@ -360,8 +404,9 @@ export function Atmosphere({ m, signals, lowPower, narrow, lampX }: Props) {
     [sky, moonMat, haloMat, halo, chimney],
   );
 
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const t = wireNow();
+    const dt = Math.min(delta, 0.1);
     sky.uniforms.uTime!.value = state.clock.elapsedTime;
 
     // Gas flicker: three sines plus a little noise, within 18-26.
@@ -372,9 +417,32 @@ export function Atmosphere({ m, signals, lowPower, narrow, lampX }: Props) {
       0.35 * Math.sin(t * 23.7 + 0.4) +
       (Math.random() - 0.5) * 0.8;
     k = Math.min(12, Math.max(8, k));
+    // The flame's own waver, -1..1, from the same flicker so the flame and its light agree.
+    const f = (k - 10) / 2;
     k += signals.flare * 8;
-    if (t < signals.stutterUntil) k *= Math.random() > 0.45 ? 0.3 : 0.65;
-    if (lamp.current) lamp.current.intensity = k;
+    const guttering = t < signals.stutterUntil;
+    if (guttering) k *= Math.random() > 0.45 ? 0.3 : 0.65;
+    // A slow sideways lean of the flame, as a draught catches it.
+    const lean = 0.0016 * Math.sin(t * 1.7) + 0.0009 * Math.sin(t * 4.3 + 0.7);
+    const fl = flame.current;
+    if (fl) {
+      const low = guttering ? 0.6 : 1;
+      fl.scale.set(FLAME_SCALE[0] * (1 - 0.05 * f), FLAME_SCALE[1] * (1 + 0.1 * f) * low, FLAME_SCALE[2] * (1 - 0.05 * f));
+      fl.position.set(lean, FLAME_Y + 0.0025 * f * low, 0.6 * lean);
+    }
+    if (lamp.current) {
+      lamp.current.intensity = k;
+      lamp.current.position.set(lampX + lean, FLAME_Y + 0.0025 * f, LAMP_Z + 0.6 * lean);
+    }
+    // The warm wall wash breathes with the flame, a little.
+    if (wash.current) wash.current.intensity = WASH_INTENSITY * (1 + 0.07 * f * (guttering ? 0 : 1) + 0.12 * signals.flare);
+    // Dust drifts away from the pointer, damped.
+    const d = dust.current;
+    if (d) {
+      const ease = 1 - Math.exp(-dt * 1.5);
+      d.position.x += (-pointer.current.x * DUST_SHY[0] - d.position.x) * ease;
+      d.position.y += (pointer.current.y * DUST_SHY[1] - d.position.y) * ease;
+    }
     // Chimney follows the flame but stays amber (capped well below white).
     const glow = Math.min(1.25, k / 10);
     m.chimney.color.set(GAS).multiplyScalar(CHIMNEY_GAIN * glow);
@@ -387,10 +455,10 @@ export function Atmosphere({ m, signals, lowPower, narrow, lampX }: Props) {
       <color attach="background" args={["#0b0907"]} />
 
       {/* The night outside: only visible through the window */}
-      <mesh material={sky} renderOrder={-1}>
+      <mesh material={sky} renderOrder={-1} matrixAutoUpdate={false}>
         <sphereGeometry args={[200, 48, 24]} />
       </mesh>
-      <group position={[54, 7.7, -110]} rotation={[0, -0.44, 0]}>
+      <group ref={moon} position={MOON_POS} rotation={[0, MOON_ROT_Y, 0]}>
         <mesh material={moonMat}>
           <circleGeometry args={[2.4, 48]} />
         </mesh>
@@ -398,11 +466,12 @@ export function Atmosphere({ m, signals, lowPower, narrow, lampX }: Props) {
       </group>
 
       <OfficeWall m={m} />
-      <DeskLamp m={m} chimney={chimney} x={lampX} />
-      <BankersLamp m={m} />
-      {/* Faint warm wash on the back wall, brightest behind the instruments, falling off to the sides */}
-      <pointLight position={[2.2, 1.1, -1.7]} color="#e9a85c" intensity={0.45} distance={0} decay={2} />
-      <pointLight position={[lampX + 0.4, 0.9, -1.6]} color="#e9a85c" intensity={0.2} distance={0} decay={2} />
+      <DeskLamp m={m} chimney={chimney} x={lampX} flame={flame} />
+      <BankersLamp m={m} shadowSize={shadowSize} />
+      {/* Faint warm wash on the back wall, brightest behind the instruments, falling off to the
+          sides. It also carries the banker's bulb spill on the wall (the spot lights everything
+          below the shade); behind the gas lamp the flame itself lights the wall. */}
+      <pointLight ref={wash} position={[2.2, 1.1, -1.7]} color="#e9a85c" intensity={WASH_INTENSITY} distance={0} decay={2} />
 
       {/* The gas lamp's light, from the flame */}
       <pointLight
@@ -420,17 +489,19 @@ export function Atmosphere({ m, signals, lowPower, narrow, lampX }: Props) {
       <hemisphereLight args={["#3a3040", "#1c140d", 0.35]} />
 
       {/* Dust in the lamp light, and a few spectral motes drifting along the wire */}
-      <Sparkles
-        count={lowPower || narrow ? 25 : 60}
-        scale={[3.2, 1.1, 1.8]}
-        position={[1.2, 0.65, 0.5]}
-        size={2.2}
-        speed={0.25}
-        opacity={0.5}
-        color={GAS}
-        noise={0.6}
-      />
-      <Sparkles count={12} scale={[0.7, 0.7, 2.2]} position={[3.0, 0.55, -1.2]} size={3} speed={0.4} opacity={0.7} color={SPECTRAL} />
+      <group ref={dust}>
+        <Sparkles
+          count={Math.round((lowPower || narrow ? 25 : 60) * sparkleScale)}
+          scale={[3.2, 1.1, 1.8]}
+          position={[1.2, 0.65, 0.5]}
+          size={2.2}
+          speed={0.25}
+          opacity={0.5}
+          color={GAS}
+          noise={0.6}
+        />
+      </group>
+      <Sparkles count={Math.round(12 * sparkleScale)} scale={[0.7, 0.7, 2.2]} position={[3.0, 0.55, -1.2]} size={3} speed={0.4} opacity={0.7} color={SPECTRAL} />
 
       {/* Reflections from light-formers only: no presets or HDR files */}
       <Environment resolution={256} frames={1}>

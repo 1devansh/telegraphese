@@ -66,7 +66,7 @@ export function FinalCta() {
   };
 
   return (
-    <section ref={root} id="open" aria-labelledby="open-title" className="fc-band relative isolate overflow-hidden border-t border-walnut-edge">
+    <section ref={root} id="open" aria-labelledby="open-title" className="fc-band relative isolate overflow-hidden">
       <div className="mx-auto flex max-w-[88rem] flex-col items-center px-4 py-32 text-center sm:px-6 sm:py-44 lg:px-10">
         <p className="eyebrow reveal-fade">Station open</p>
         <SplitWords

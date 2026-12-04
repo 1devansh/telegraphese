@@ -19,6 +19,8 @@ export const CHIMNEY_GAIN = 1.05;
 export type SceneMaterials = {
   brass: MeshPhysicalMaterial;
   darkBrass: MeshPhysicalMaterial;
+  /** The sounder armature's brass, separate so it can catch a highlight on each click. */
+  armatureBrass: MeshPhysicalMaterial;
   copper: MeshPhysicalMaterial;
   wireCopper: MeshStandardMaterial;
   ebonite: MeshPhysicalMaterial;
@@ -95,6 +97,9 @@ export function createMaterials(): SceneMaterials {
   const grain = walnutTexture();
 
   const brass = new MeshPhysicalMaterial({ color: "#c9a24a", metalness: 1, roughness: 0.3, clearcoat: 0.25 });
+  const armatureBrass = brass.clone();
+  armatureBrass.emissive = new Color(GAS);
+  armatureBrass.emissiveIntensity = 0;
   const darkBrass = new MeshPhysicalMaterial({ color: "#8a6a2c", metalness: 1, roughness: 0.45 });
   const copper = new MeshPhysicalMaterial({ color: "#b8673a", metalness: 1, roughness: 0.35 });
   const wireCopper = new MeshStandardMaterial({ color: "#5a3020", metalness: 0.8, roughness: 0.45 });
@@ -107,11 +112,13 @@ export function createMaterials(): SceneMaterials {
     emissiveIntensity: 0,
   });
   const walnut = new MeshStandardMaterial({ color: "#ffffff", map: grain, roughness: 0.72, envMapIntensity: 0.22 });
+  // No transmission: on a physical material it makes three re-render every opaque object into
+  // a transmission target each frame, for insulators that are a few pixels across.
   const glass = new MeshPhysicalMaterial({
     color: "#9fe9dd",
-    transmission: 0.6,
     roughness: 0.1,
-    thickness: 0.05,
+    clearcoat: 1,
+    envMapIntensity: 1.6,
     emissive: new Color(SPECTRAL),
     emissiveIntensity: 0.08,
   });
@@ -155,6 +162,7 @@ export function createMaterials(): SceneMaterials {
     bankerShade,
     bankerGlow,
     brass,
+    armatureBrass,
     darkBrass,
     copper,
     wireCopper,
@@ -176,6 +184,7 @@ export function createMaterials(): SceneMaterials {
 
   return {
     brass,
+    armatureBrass,
     darkBrass,
     copper,
     wireCopper,

@@ -3,18 +3,23 @@
 import { useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import {
+  AdditiveBlending,
+  BufferAttribute,
   CapsuleGeometry,
   CatmullRomCurve3,
   Color,
   InstancedMesh,
   Matrix4,
   MeshBasicMaterial,
+  OctahedronGeometry,
   Quaternion,
   TubeGeometry,
   Vector3,
+  type Group,
 } from "three";
 import { WALL_Z, WINDOW, WINDOW_INSULATOR_TIE } from "./Atmosphere";
 import { SPECTRAL, type SceneMaterials } from "./materials";
+import { useMergeStatic } from "./mergeStatic";
 import type { WireSignals } from "./useWireSignals";
 
 const GROUND_Y = -1.8;
@@ -39,10 +44,21 @@ const POLE_XZ: ReadonlyArray<readonly [number, number]> = [
 ];
 
 const PULSES = 48;
-const TRAIL = 4; // head + 3 trailing instances
+const TRAIL = 6; // head + 5 trailing instances, fading out
 const INSTANCES = PULSES * TRAIL;
-const TRAIL_COLOURS = [1, 0.6, 0.34, 0.16];
-const TRAIL_SCALE = [1, 0.8, 0.62, 0.46];
+const TRAIL_COLOURS = [1, 0.62, 0.38, 0.22, 0.12, 0.06];
+const TRAIL_SCALE = [1, 0.84, 0.7, 0.58, 0.48, 0.4];
+/** A ghost pulse is paler and fainter than live current (per-channel tint on the spectral). */
+const GHOST_TINT = [0.95, 0.27, 0.3] as const;
+const GHOST_SPEED = 0.5;
+
+/** Line sway: a slow swing, largest mid-span, zero at every insulator. */
+const SWAY_RATE = 0.6;
+const SWAY_INDOOR = 0.003;
+const SWAY_OUTDOOR = 0.004;
+const SWAY_MAX = 0.045;
+const SWAY_DIR = new Vector3(0.85, 0.4, 0.35).normalize();
+const GLINT_DECAY = 7;
 /** World-space spacing of trail instances, before distance scaling. */
 const TRAIL_GAP = 0.055;
 
@@ -52,6 +68,53 @@ const WIRE_R_NEAR = 0.01;
 const WIRE_R_FAR = 0.005;
 
 type Pole = { position: Vector3; rotationY: number; insulator: Vector3 };
+
+/** Arc length along the curve of the sample nearest to `p`. */
+function arcLengthNear(curve: CatmullRomCurve3, length: number, p: Vector3, samples: number): number {
+  const q = new Vector3();
+  let best = 0;
+  let bestD = Infinity;
+  for (let i = 0; i <= samples; i++) {
+    curve.getPointAt(i / samples, q);
+    const d = q.distanceToSquared(p);
+    if (d < bestD) {
+      bestD = d;
+      best = i;
+    }
+  }
+  return (best / samples) * length;
+}
+
+/**
+ * Where the wire is held (the sounder post, the window insulator, each pole insulator), as
+ * arc lengths, and the sway weight and phase of every tube ring between them.
+ */
+function swayLayout(curve: CatmullRomCurve3, length: number, poles: Pole[]) {
+  const ties = [new Vector3(...WINDOW_INSULATOR_TIE), ...poles.map((p) => p.insulator)];
+  const glints = ties.map((p) => arcLengthNear(curve, length, p, WIRE_SEGMENTS));
+  const anchors = [0, ...glints];
+  const rings = WIRE_SEGMENTS + 1;
+  const weight = new Float32Array(rings);
+  const phase = new Float32Array(rings);
+  for (let i = 0; i < rings; i++) {
+    const s = (i / WIRE_SEGMENTS) * length;
+    let span = anchors.length - 1;
+    for (let k = 1; k < anchors.length; k++) {
+      if (s <= anchors[k]!) {
+        span = k - 1;
+        break;
+      }
+    }
+    const a = anchors[span]!;
+    const b = span + 1 < anchors.length ? anchors[span + 1]! : length;
+    const len = Math.max(1e-3, b - a);
+    const u = Math.min(1, Math.max(0, (s - a) / len));
+    const amp = Math.min(SWAY_MAX, (span === 0 ? SWAY_INDOOR : SWAY_OUTDOOR) * len);
+    weight[i] = amp * Math.sin(Math.PI * u);
+    phase[i] = span * 1.3;
+  }
+  return { ties, glints, weight, phase };
+}
 
 function layoutPoles(): Pole[] {
   const poles: Pole[] = POLE_XZ.map(([x, z]) => ({ position: new Vector3(x, GROUND_Y, z), rotationY: 0, insulator: new Vector3() }));
@@ -152,28 +215,81 @@ export function MidnightWire({ m, signals, start }: Props) {
   const poles = useMemo(layoutPoles, []);
   const curve = useMemo(() => wireCurve(start, poles), [start, poles]);
   const length = useMemo(() => curve.getLength(), [curve]);
-  const tube = useMemo(() => taperedTube(curve, length), [curve, length]);
+  const sway = useMemo(() => swayLayout(curve, length, poles), [curve, length, poles]);
+  const tube = useMemo(() => {
+    const t = taperedTube(curve, length);
+    const ring = WIRE_RADIAL + 1;
+    const data = new Float32Array(t.attributes.position!.count * 2);
+    for (let v = 0; v < data.length / 2; v++) {
+      const i = Math.floor(v / ring);
+      data[v * 2] = sway.weight[i] ?? 0;
+      data[v * 2 + 1] = sway.phase[i] ?? 0;
+    }
+    t.setAttribute("aSway", new BufferAttribute(data, 2));
+    return t;
+  }, [curve, length, sway]);
+  // The line's own copper, swayed in the vertex shader (one uniform per frame, no re-upload).
+  const swayTime = useMemo(() => ({ value: 0 }), []);
+  const wireMat = useMemo(() => {
+    const mat = m.wireCopper.clone();
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uSwayTime = swayTime;
+      shader.uniforms.uSwayDir = { value: SWAY_DIR };
+      shader.vertexShader =
+        "attribute vec2 aSway;\nuniform float uSwayTime;\nuniform vec3 uSwayDir;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>\ntransformed += uSwayDir * (aSway.x * sin(uSwayTime * ${SWAY_RATE.toFixed(2)} + aSway.y));`,
+        );
+    };
+    mat.customProgramCacheKey = () => "line-wire-sway";
+    return mat;
+  }, [m.wireCopper, swayTime]);
   const capsule = useMemo(() => new CapsuleGeometry(0.02, 0.1, 4, 10), []);
   const pulseMat = useMemo(
     () => new MeshBasicMaterial({ color: new Color(SPECTRAL).multiplyScalar(4), toneMapped: false, fog: false }),
     [],
   );
+  const glintGeo = useMemo(() => new OctahedronGeometry(1, 0), []);
+  const glintMat = useMemo(
+    () =>
+      new MeshBasicMaterial({
+        color: new Color(SPECTRAL).multiplyScalar(3),
+        toneMapped: false,
+        fog: false,
+        transparent: true,
+        blending: AdditiveBlending,
+        depthWrite: false,
+      }),
+    [],
+  );
   useEffect(() => () => tube.dispose(), [tube]);
+  useEffect(() => () => wireMat.dispose(), [wireMat]);
   useEffect(
     () => () => {
       capsule.dispose();
       pulseMat.dispose();
+      glintGeo.dispose();
+      glintMat.dispose();
     },
-    [capsule, pulseMat],
+    [capsule, pulseMat, glintGeo, glintMat],
   );
 
   const mesh = useRef<InstancedMesh>(null);
+  const glintMesh = useRef<InstancedMesh>(null);
+  const poleParts = useRef<Group>(null);
+  useMergeStatic(poleParts);
   // Preallocated state and scratch objects: nothing is allocated per frame.
   const state = useMemo(
     () => ({
       s: new Float32Array(PULSES), // distance travelled along the wire (world units)
       speed: new Float32Array(PULSES),
       active: new Uint8Array(PULSES),
+      ghost: new Uint8Array(PULSES),
+      /** Per-pulse trail tint currently uploaded: 0 live, 1 ghost. */
+      tint: new Uint8Array(PULSES),
+      glint: new Float32Array(sway.glints.length),
+      colour: new Color(),
       pos: new Vector3(),
       tan: new Vector3(),
       up: new Vector3(0, 1, 0),
@@ -182,7 +298,7 @@ export function MidnightWire({ m, signals, start }: Props) {
       mat: new Matrix4(),
       zero: new Matrix4().makeScale(0, 0, 0),
     }),
-    [],
+    [sway],
   );
 
   useLayoutEffect(() => {
@@ -198,29 +314,71 @@ export function MidnightWire({ m, signals, start }: Props) {
     }
     im.instanceMatrix.needsUpdate = true;
     if (im.instanceColor) im.instanceColor.needsUpdate = true;
-  }, [state]);
+    const gm = glintMesh.current;
+    if (gm) {
+      for (let g = 0; g < sway.glints.length; g++) gm.setMatrixAt(g, state.zero);
+      gm.instanceMatrix.needsUpdate = true;
+    }
+  }, [state, sway]);
 
-  useFrame((_, delta) => {
+  /** Swayed position of the wire at arc fraction `tk`, written into `out`. */
+  const swayed = (tk: number, time: number, out: Vector3) => {
+    curve.getPointAt(tk, out);
+    const i = Math.round(tk * WIRE_SEGMENTS);
+    const w = sway.weight[i] ?? 0;
+    if (w > 0) out.addScaledVector(SWAY_DIR, w * Math.sin(time * SWAY_RATE + (sway.phase[i] ?? 0)));
+    return out;
+  };
+
+  /** Uploads a pulse's trail colours (live or ghost) when its kind changes. */
+  const tintPulse = (im: InstancedMesh, p: number, ghost: number) => {
+    const st = state;
+    if (st.tint[p] === ghost) return;
+    st.tint[p] = ghost;
+    for (let k = 0; k < TRAIL; k++) {
+      const c = TRAIL_COLOURS[k]!;
+      if (ghost) st.colour.setRGB(GHOST_TINT[0] * c, GHOST_TINT[1] * c, GHOST_TINT[2] * c);
+      else st.colour.setScalar(c);
+      im.setColorAt(p * TRAIL + k, st.colour);
+    }
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  };
+
+  useFrame((frameState, delta) => {
     const im = mesh.current;
     if (!im) return;
     const dt = Math.min(delta, 0.1);
     const st = state;
+    const time = frameState.clock.elapsedTime;
+    swayTime.value = time;
 
-    // Launch waiting pulses from the sounder end.
-    for (let p = 0; p < PULSES && signals.pending > 0; p++) {
+    // Launch waiting pulses from the sounder end; a ghost first, if one is due.
+    for (let p = 0; p < PULSES && (signals.pending > 0 || signals.ghosts > 0); p++) {
       if (st.active[p]) continue;
+      const ghost = signals.ghosts > 0 ? 1 : 0;
       st.active[p] = 1;
+      st.ghost[p] = ghost;
       st.s[p] = 0;
-      st.speed[p] = 1.1 + Math.random() * 1.3;
-      signals.pending--;
+      st.speed[p] = ghost ? GHOST_SPEED : 1.1 + Math.random() * 1.3;
+      tintPulse(im, p, ghost);
+      if (ghost) signals.ghosts--;
+      else signals.pending--;
     }
 
     for (let p = 0; p < PULSES; p++) {
       const sp = st.s[p]!;
       if (st.active[p]) {
         // Unhurried across the office so it can be followed, then racing away into the night.
-        st.s[p] = sp + st.speed[p]! * (1 + sp / 4) * dt;
-        if (st.s[p]! >= length) st.active[p] = 0;
+        // A ghost drifts: under half the speed of live current all the way out.
+        const ghost = st.ghost[p]!;
+        st.s[p] = sp + st.speed[p]! * (1 + sp / (ghost ? 5 : 4)) * dt;
+        const sn = st.s[p]!;
+        // Each insulator the pulse passes throws a brief glint.
+        for (let g = 0; g < sway.glints.length; g++) {
+          const a = sway.glints[g]!;
+          if (sp < a && sn >= a) st.glint[g] = Math.max(st.glint[g]!, ghost ? 0.5 : 1);
+        }
+        if (sn >= length) st.active[p] = 0;
       }
       const s = st.s[p]!;
       const grow = 1 + s * 0.06; // keeps distant pulses visible
@@ -232,7 +390,7 @@ export function MidnightWire({ m, signals, start }: Props) {
           continue;
         }
         const tk = sk / length;
-        curve.getPointAt(tk, st.pos);
+        swayed(tk, time, st.pos);
         curve.getTangentAt(tk, st.tan);
         st.q.setFromUnitVectors(st.up, st.tan);
         const fade = tk > 0.95 ? (1 - tk) / 0.05 : 1;
@@ -244,17 +402,45 @@ export function MidnightWire({ m, signals, start }: Props) {
     }
     im.instanceMatrix.needsUpdate = true;
 
+    const gm = glintMesh.current;
+    if (gm) {
+      let changed = false;
+      for (let g = 0; g < sway.glints.length; g++) {
+        const v = st.glint[g]!;
+        if (v <= 0) continue;
+        const next = v * Math.exp(-dt * GLINT_DECAY);
+        st.glint[g] = next < 0.02 ? 0 : next;
+        changed = true;
+        if (st.glint[g] === 0) {
+          gm.setMatrixAt(g, st.zero);
+          continue;
+        }
+        const tie = sway.ties[g]!;
+        const grow = 1 + sway.glints[g]! * 0.06;
+        const sc = 0.03 * grow * st.glint[g]!;
+        st.pos.copy(tie);
+        st.q.identity();
+        st.scale.set(sc * 2.4, sc * 0.7, sc * 2.4);
+        st.mat.compose(st.pos, st.q, st.scale);
+        gm.setMatrixAt(g, st.mat);
+      }
+      if (changed) gm.instanceMatrix.needsUpdate = true;
+    }
+
     // Insulators brighten while the pipeline works.
     m.glass.emissiveIntensity = 0.08 + signals.glow * 0.9 + Math.min(signals.flare, 1) * 0.5;
   });
 
   return (
-    <group>
-      <mesh geometry={tube} material={m.wireCopper} castShadow />
-      {poles.map((pole, i) => (
-        <TelegraphPole key={i} m={m} pole={pole} />
-      ))}
+    <group matrixAutoUpdate={false}>
+      <mesh geometry={tube} material={wireMat} castShadow matrixAutoUpdate={false} />
+      <group ref={poleParts}>
+        {poles.map((pole, i) => (
+          <TelegraphPole key={i} m={m} pole={pole} />
+        ))}
+      </group>
       <instancedMesh ref={mesh} args={[capsule, pulseMat, INSTANCES]} frustumCulled={false} />
+      <instancedMesh ref={glintMesh} args={[glintGeo, glintMat, sway.glints.length]} frustumCulled={false} renderOrder={3} />
     </group>
   );
 }

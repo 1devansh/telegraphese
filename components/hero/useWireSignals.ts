@@ -1,8 +1,9 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useState, type RefObject } from "react";
-import { keySteps, type KeyStep } from "@/lib/client/morse";
+import { onKey } from "@/lib/client/keyBus";
+import { keySteps, LETTER_GAP_MS, readKeying, type KeyPress, type KeyStep } from "@/lib/client/morse";
 import { currentStage, onWire, type WireStage } from "@/lib/client/wireBus";
 
 /** Seconds on the performance clock; shared by every part of the scene. */
@@ -25,18 +26,27 @@ export type WireSignals = {
   flare: number;
   /** Lamp dips and stutters until this time after "error". */
   stutterUntil: number;
-  /** Taps "HI" on the key (user click). */
-  tapHi: () => void;
+  /** Pale, slow "ghost" pulses waiting to be launched (one per idle BOO). */
+  ghosts: number;
 };
 
 const MAX_PENDING = 48;
 const WORKING: ReadonlySet<WireStage> = new Set<WireStage>(["split", "compress", "readBack", "audit", "restore"]);
 
 const STOP_STEPS: readonly KeyStep[] = keySteps("STOP");
-const HI_STEPS: readonly KeyStep[] = keySteps("HI");
+const BOO_STEPS: readonly KeyStep[] = keySteps("BOO");
+/** The idle taps spell BOO instead of STOP about once a minute (the first one sooner). */
+const BOO_FIRST = 27;
+const BOO_EVERY = 60;
+/** Presses kept for spotting a hand-keyed BOO. */
+const KEPT_PRESSES = 24;
+/** A pause this long (ms) starts a fresh run of hand keying, as the received tape does. */
+const KEYING_RESET_MS = 8000;
 const WORK_STEPS: readonly KeyStep[] = [...keySteps("TELEGRAPHESE"), { down: false, units: 7 }];
 
-type SeqKind = "idle" | "work" | "hi";
+type SeqKind = "idle" | "work";
+/** Seconds after the visitor last touched the key before the idle STOP taps resume. */
+const USER_QUIET = 4;
 
 /**
  * Subscribes to the wire bus and drives the key's Morse sequencer and pulse timers.
@@ -53,6 +63,14 @@ export function useWireSignals(clickRef: RefObject<(() => void) | null>): WireSi
     const start = wireNow();
     let nextPulseAt = start + 0.6;
     let nextIdleTapAt = start + 3;
+    // The visitor is holding the key down (and the pipeline isn't keying).
+    let userHolds = false;
+    let quietUntil = 0;
+    let nextBooAt = start + BOO_FIRST;
+    // The visitor's recent presses (ms), checked for BOO once a letter has ended.
+    let presses: KeyPress[] = [];
+    let heldAt: number | null = null;
+    let unread = false;
 
     const signals: WireSignals = {
       stage: "idle",
@@ -63,7 +81,7 @@ export function useWireSignals(clickRef: RefObject<(() => void) | null>): WireSi
       glow: 0,
       flare: 0,
       stutterUntil: 0,
-      tapHi: () => begin(HI_STEPS, 0.08, "hi", wireNow()),
+      ghosts: 0,
     };
 
     function setKey(down: boolean, t: number) {
@@ -92,6 +110,32 @@ export function useWireSignals(clickRef: RefObject<(() => void) | null>): WireSi
       setKey(false, t);
     }
 
+    /** The visitor's own keying. Pipeline work keeps the lever; each press still sends a pulse. */
+    function userKey(down: boolean, t: number, ms: number) {
+      quietUntil = t + USER_QUIET;
+      if (down) {
+        const last = presses.at(-1);
+        if (last && ms - last.up > KEYING_RESET_MS) presses = [];
+        heldAt = ms;
+      } else if (heldAt !== null) {
+        presses.push({ down: heldAt, up: ms });
+        if (presses.length > KEPT_PRESSES) presses = presses.slice(-KEPT_PRESSES);
+        heldAt = null;
+        unread = true;
+      }
+      if (down) {
+        signals.pending = Math.min(MAX_PENDING, signals.pending + 1);
+        if (signals.working || userHolds) return;
+        seq = null; // drop any idle taps
+        userHolds = true;
+        signals.keyDown = false; // so a press during an idle dot still clicks and restarts the lever
+        setKey(true, t);
+      } else if (userHolds) {
+        userHolds = false;
+        setKey(false, t);
+      }
+    }
+
     function setStage(stage: WireStage, t: number) {
       const wasWorking = signals.working;
       signals.stage = stage;
@@ -106,9 +150,22 @@ export function useWireSignals(clickRef: RefObject<(() => void) | null>): WireSi
       }
     }
 
+    /** A hand-keyed BOO makes the gas lamp gutter, as if something blew past it. */
+    function readBoo(t: number) {
+      const ms = t * 1000;
+      const last = presses.at(-1);
+      if (!unread || heldAt !== null || !last || ms - last.up <= LETTER_GAP_MS) return;
+      unread = false;
+      if (readKeying(presses).text.replace(/ /g, "").includes("BOO")) {
+        presses = [];
+        signals.stutterUntil = t + 1;
+      }
+    }
+
     function frame(delta: number) {
       const t = wireNow();
       const dt = Math.min(delta, 0.1);
+      readBoo(t);
 
       // Pulses: ambient when idle, frequent while working.
       if (t >= nextPulseAt) {
@@ -131,9 +188,15 @@ export function useWireSignals(clickRef: RefObject<(() => void) | null>): WireSi
         }
       }
       if (!seq) {
-        if (signals.working) begin(WORK_STEPS, 0.06, "work", t);
-        else if (t >= nextIdleTapAt) {
-          begin(STOP_STEPS, 0.09, "idle", t);
+        if (signals.working) {
+          userHolds = false;
+          begin(WORK_STEPS, 0.06, "work", t);
+        } else if (!userHolds && t >= quietUntil && t >= nextIdleTapAt) {
+          if (t >= nextBooAt) {
+            begin(BOO_STEPS, 0.09, "idle", t);
+            signals.ghosts = 1;
+            nextBooAt = t + BOO_EVERY;
+          } else begin(STOP_STEPS, 0.09, "idle", t);
           nextIdleTapAt = t + 9;
         }
       }
@@ -142,7 +205,7 @@ export function useWireSignals(clickRef: RefObject<(() => void) | null>): WireSi
       signals.flare *= Math.exp(-dt * 2.2);
     }
 
-    return { signals, setStage, frame };
+    return { signals, setStage, frame, userKey };
   });
 
   useEffect(() => {
@@ -152,6 +215,18 @@ export function useWireSignals(clickRef: RefObject<(() => void) | null>): WireSi
       else engine.setStage(e.stage, wireNow());
     });
   }, [engine]);
+
+  // Key presses arrive outside the frame loop; on demand rendering needs a nudge to show them.
+  const invalidate = useThree((s) => s.invalidate);
+  useEffect(
+    () =>
+      onKey((e) => {
+        if (e.type === "sos") engine.signals.flare = 1;
+        else engine.userKey(e.type === "down", wireNow(), e.t);
+        invalidate();
+      }),
+    [engine, invalidate],
+  );
 
   useFrame((_, delta) => engine.frame(delta));
 

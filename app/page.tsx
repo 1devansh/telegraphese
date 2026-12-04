@@ -5,6 +5,7 @@ import { SiteNav } from "@/components/site/SiteNav";
 import { SmoothScroll } from "@/components/site/SmoothScroll";
 import { SounderProvider } from "@/components/site/SounderContext";
 import { CostStory, FinalCta, HonestNumbers, HowItWorks } from "@/components/site/StorySections";
+import { WireSeam } from "@/components/site/WireSeam";
 import { TelegraphOffice } from "@/components/TelegraphOffice";
 import { SAMPLES } from "@/fixtures";
 import { getConfig } from "@/lib/config";
@@ -21,12 +22,19 @@ export default function Home() {
         <SiteNav />
         <main id="main">
           <Hero />
+          <WireSeam />
           <CostStory />
+          <WireSeam />
           <TelegraphOffice live={config.hasApiKey} maxInputChars={config.maxInputChars} samples={SAMPLES} />
+          <WireSeam />
           <HowItWorks />
+          <WireSeam />
           <ConnectWire />
+          <WireSeam />
           <HonestNumbers />
+          <WireSeam />
           <FinalCta />
+          <WireSeam to="soot" />
         </main>
         <SiteFooter />
       </SounderProvider>

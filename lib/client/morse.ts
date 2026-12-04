@@ -44,6 +44,64 @@ const CODE: Readonly<Record<string, string>> = {
   "-": "-....-",
 };
 
+const LETTERS: ReadonlyMap<string, string> = new Map(Object.entries(CODE).map(([ch, code]) => [code, ch]));
+
+/** The character for one Morse code (".-" -> "A"); null for an unknown or empty code. */
+export function fromMorse(code: string): string | null {
+  return LETTERS.get(code) ?? null;
+}
+
+/** Hand keying thresholds, in milliseconds. */
+export const DASH_MS = 220;
+export const LETTER_GAP_MS = 700;
+export const WORD_GAP_MS = 1800;
+
+/** A press shorter than DASH_MS is a dot, anything longer a dash. */
+export function classifyPress(ms: number): "." | "-" {
+  return ms < DASH_MS ? "." : "-";
+}
+
+/** One key press: down and up times in milliseconds. */
+export type KeyPress = { down: number; up: number };
+
+export type Keying = {
+  /** Completed letters; words separated by one space; "?" for an unknown code. */
+  text: string;
+  /** Marks of the letter still being keyed ("" when none). */
+  pending: string;
+};
+
+/**
+ * Reads hand-keyed presses (in time order). A gap longer than LETTER_GAP_MS ends a letter,
+ * longer than WORD_GAP_MS ends a word. The last letter counts as complete once `now` is more
+ * than LETTER_GAP_MS after its last release; by default (now = Infinity) it always does.
+ */
+export function readKeying(presses: readonly KeyPress[], now = Infinity): Keying {
+  let text = "";
+  let code = "";
+  const flush = () => {
+    if (code) text += fromMorse(code) ?? "?";
+    code = "";
+  };
+  let prevUp: number | null = null;
+  for (const p of presses) {
+    if (prevUp !== null) {
+      const gap = p.down - prevUp;
+      if (gap > LETTER_GAP_MS) flush();
+      if (gap > WORD_GAP_MS && text) text += " ";
+    }
+    code += classifyPress(p.up - p.down);
+    prevUp = p.up;
+  }
+  if (prevUp !== null && now - prevUp > LETTER_GAP_MS) flush();
+  return { text, pending: code };
+}
+
+/** Decodes a finished run of presses into text (see readKeying). */
+export function decodeTiming(presses: readonly KeyPress[]): string {
+  return readKeying(presses).text;
+}
+
 /** Morse codes per word, with unknown characters and empty words dropped. */
 function encodeWords(text: string): string[][] {
   return text

@@ -165,7 +165,7 @@ export function CostStory() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+        <div className="reveal-fade flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
           <Counter />
           <div className="min-w-0 flex-1">
             <figure className="cs-card paper relative px-6 pb-16 pt-6 sm:px-9 sm:pt-8">

@@ -4,7 +4,7 @@ import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import { useRef } from "react";
 import { registerGsap } from "./SmoothScroll";
-import { MOTION_OK, useReveal } from "./useReveal";
+import { ENTER, MOTION_OK, useReveal } from "./useReveal";
 
 registerGsap();
 
@@ -38,18 +38,18 @@ export function HonestNumbers() {
       mm.add(MOTION_OK, () => {
         section.querySelectorAll<HTMLElement>(".hn-row").forEach((row) => {
           const tl = gsap.timeline({
-            defaults: { ease: "expo.out" },
-            scrollTrigger: { trigger: row, start: "top 82%", once: true },
+            defaults: { ease: ENTER.ease },
+            scrollTrigger: { trigger: row, start: ENTER.start, once: true },
           });
           tl.from(row.querySelector(".hn-rule"), { scaleX: 0, duration: 1.1 }, 0)
-            .from(row.querySelector(".hn-index"), { autoAlpha: 0, y: 10, duration: 0.7 }, 0.1)
+            .from(row.querySelector(".hn-index"), { autoAlpha: 0, y: 10, duration: 0.8 }, 0.1)
             .fromTo(
               row.querySelector(".hn-statement"),
               { clipPath: "inset(0% 100% -12% 0%)" },
-              { clipPath: "inset(0% 0% -12% 0%)", duration: 1.2 },
+              { clipPath: "inset(0% 0% -12% 0%)", duration: 1.1 },
               0.15,
             )
-            .from(row.querySelector(".hn-body"), { autoAlpha: 0, y: 16, duration: 0.8 }, 0.55);
+            .from(row.querySelector(".hn-body"), { autoAlpha: 0, y: 16, duration: ENTER.duration }, 0.55);
         });
       });
     },
