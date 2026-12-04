@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "delegate",
+  "version": "1.0.0",
+  "description": "Lets the Kiro agent act as lead: it plans work, writes task tickets, runs kiro-cli workers in visible windows, and verifies each result before accepting it.",
+  "author": { "name": "Devansh Sharma", "url": "https://github.com/1devansh" },
+  "keywords": ["delegate", "orchestrate", "tickets", "workers", "kiro-cli", "parallel agents", "farm out", "task board"],
+  "repository": "https://github.com/1devansh/telegraphese",
+  "license": "MIT"
+}

@@ -159,6 +159,11 @@ The server also reads `.env.local` from the repo, so you can leave `env` out if 
   `.kiro/steering/*.md` runs verify on that file and reports the counts and savings. It only
   reports and never edits the file. Each save makes three model calls when a key is set.
 
+## Delegate power
+[`powers/delegate/`](powers/delegate/) is a Kiro power for a lead-and-workers flow: the Kiro agent
+plans, writes task tickets and verifies, and `kiro-cli` workers write the code in their own windows.
+Install it from the Powers panel: Add Custom Power, then Import power from a folder.
+
 ## Deploying (Vercel)
 1. Import the GitHub repo in Vercel (framework: Next.js; no extra settings).
 2. Add `ANTHROPIC_API_KEY` as an environment variable. Optional: `TELEGRAPHESE_MODEL`,

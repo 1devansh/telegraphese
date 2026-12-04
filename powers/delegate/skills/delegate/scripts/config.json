@@ -1,0 +1,13 @@
+{
+  "backend": "kiro",
+  "timeoutMinutes": 30,
+  "openWindow": true,
+  "backends": {
+    "kiro": {
+      "command": "kiro-cli",
+      "model": "claude-sonnet-5.5",
+      "effort": "medium",
+      "models_hint": "kiro-cli chat --list-models. Cheap: claude-haiku-5.5 (0.06x), qwen3-coder-next (0.05x). Default: claude-sonnet-5.5 (1.3x). Hard: claude-opus-5.5 (2x)."
+    }
+  }
+}
