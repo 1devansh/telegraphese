@@ -1,12 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
-import { initialOffice, officeReducer, progressOf, type FixtureReason, type OfficeState } from "@/lib/client/officeReducer";
+import { initialOffice, officeReducer, progressOf, readBackSkipped, type FixtureReason, type OfficeState } from "@/lib/client/officeReducer";
 import { readNdjson } from "@/lib/client/readNdjson";
 import { replayEvents } from "@/lib/client/replayFixture";
 import { emitWire } from "@/lib/client/wireBus";
 import { join } from "@/lib/sentences";
-import type { SampleFixture } from "@/lib/types";
+import type { Mode, SampleFixture } from "@/lib/types";
 import { AuditView } from "./AuditView";
 import { FinalMessage } from "./FinalMessage";
 import { formatInt } from "./format";
@@ -21,7 +21,13 @@ import { TelegramBlank } from "./TelegramBlank";
 import { TickerTape } from "./TickerTape";
 import { prefersReducedMotion } from "./useReducedMotion";
 
-type Props = { live: boolean; maxInputChars: number; samples: SampleFixture[] };
+type Props = {
+  live: boolean;
+  maxInputChars: number;
+  samples: SampleFixture[];
+  /** Server flag: offer the local compressor modes (rules, rules + Claude check). */
+  localModes?: boolean;
+};
 
 const REPLAY_GAP_MS = 650;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -33,12 +39,14 @@ const NO_RESULT: Record<FixtureReason, string> = {
   live_error: "The live run failed.",
 };
 
-export function TelegraphOffice({ live, maxInputChars, samples }: Props) {
+export function TelegraphOffice({ live, maxInputChars, samples, localModes = false }: Props) {
   const [state, dispatch] = useReducer(officeReducer, initialOffice);
   const firstSample = samples[0];
   const [sampleId, setSampleId] = useState(firstSample?.id ?? "");
   const [text, setText] = useState(firstSample?.text ?? "");
   const [inputError, setInputError] = useState<string>();
+  const [operatorMode, setOperatorMode] = useState<Mode>("claude");
+  const mode: Mode = localModes ? operatorMode : "claude";
   const runRef = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
   const sounder = useSounderContext();
@@ -90,21 +98,23 @@ export function TelegraphOffice({ live, maxInputChars, samples }: Props) {
     }
     const sample = samples.find((s) => s.id === sampleId && s.text === text);
     abortRef.current?.abort();
-    if (!live) return fallback(sample, "no_key");
+    // Free (rules-only) runs need no API key and cost nothing, so they always run live.
+    if (!live && mode !== "free") return fallback(sample, "no_key");
     // Unedited samples replay their recorded run: same result, instant, and no paid call.
-    if (sample?.recorded) return void (await replay(sample, "sample"));
+    // Recordings are Claude-mode runs, so other modes run live.
+    if (mode === "claude" && sample?.recorded) return void (await replay(sample, "sample"));
 
     const runId = ++runRef.current;
     const abort = new AbortController();
     abortRef.current = abort;
-    dispatch({ type: "startLive", runId });
+    dispatch(mode === "claude" ? { type: "startLive", runId } : { type: "startLive", runId, runMode: mode });
 
     let res: Response;
     try {
       res = await fetch("/api/telegraph", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify(mode === "claude" ? { text } : { text, mode }),
         signal: abort.signal,
       });
     } catch {
@@ -150,6 +160,7 @@ export function TelegraphOffice({ live, maxInputChars, samples }: Props) {
   const split = state.split;
   const tapeText = split && state.compressed ? join(split.segments, split.trailing, (s) => state.compressed!.find((c) => c.id === s.id)?.compressed ?? s.text) : undefined;
   const started = state.status !== "idle" && !!split;
+  const skipReadBack = readBackSkipped(state);
 
   useEffect(() => {
     emitWire({ type: "stage", stage: progress });
@@ -174,7 +185,7 @@ export function TelegraphOffice({ live, maxInputChars, samples }: Props) {
         </header>
 
         <div className="relative mt-8">
-          <PipelineRail progress={progress} faultAt={faultStation(state)} />
+          <PipelineRail progress={progress} faultAt={faultStation(state)} skipReadBack={skipReadBack} />
         </div>
 
         <div className="relative mt-10 grid gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-10">
@@ -185,6 +196,8 @@ export function TelegraphOffice({ live, maxInputChars, samples }: Props) {
               samples={samples}
               maxInputChars={maxInputChars}
               live={live}
+              localModes={localModes}
+              mode={mode}
               busy={busy}
               inputError={inputError}
               onText={(t) => {
@@ -192,6 +205,10 @@ export function TelegraphOffice({ live, maxInputChars, samples }: Props) {
                 setInputError(undefined);
               }}
               onSample={pickSample}
+              onMode={(m) => {
+                setOperatorMode(m);
+                setInputError(undefined);
+              }}
               onSend={send}
             />
             {state.mode === "fixture" && state.fixture && <ModeBanner {...state.fixture} />}
@@ -209,9 +226,24 @@ export function TelegraphOffice({ live, maxInputChars, samples }: Props) {
             {started ? (
               <>
                 <TickerTape text={tapeText} busy={busy} onTick={onTick} />
-                {(state.compressed || busy) && <ReadBackSlip segments={split.segments} trailing={split.trailing} decoded={state.decoded} busy={busy && !!state.compressed} />}
+                {(state.compressed || busy) && (
+                  <ReadBackSlip
+                    segments={split.segments}
+                    trailing={split.trailing}
+                    decoded={state.decoded}
+                    busy={busy && !!state.compressed}
+                    skipped={skipReadBack}
+                  />
+                )}
                 {(state.decoded || state.verdicts) && (
-                  <AuditView segments={split.segments} trailing={split.trailing} verdicts={state.verdicts} used={state.restored?.used} busy={busy} />
+                  <AuditView
+                    segments={split.segments}
+                    trailing={split.trailing}
+                    verdicts={state.verdicts}
+                    used={state.restored?.used}
+                    busy={busy}
+                    ruleChecked={skipReadBack}
+                  />
                 )}
                 {state.result && <FinalMessage text={state.result.finalText} />}
               </>

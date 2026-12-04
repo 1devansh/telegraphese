@@ -7,9 +7,13 @@ export type ReceiptInput = {
   price: ModelPrice | null;
   tokens: { original: number; compressed: number; final: number };
   labels: Label[];
+  /** Local modes only: their own fidelity wording, compressor and token-count source. */
+  fidelityLabel?: string;
+  compressor?: Receipt["compressor"];
+  tokensEstimated?: boolean;
 };
 
-export function buildReceipt({ model, price, tokens, labels }: ReceiptInput): Receipt {
+export function buildReceipt({ model, price, tokens, labels, fidelityLabel, compressor, tokensEstimated }: ReceiptInput): Receipt {
   const saved = Math.max(0, tokens.original - tokens.final);
   const raw = tokens.original > 0 ? (saved / tokens.original) * 100 : 0;
   const percentSaved = Math.min(100, Math.max(0, Math.round(raw * 10) / 10));
@@ -27,6 +31,8 @@ export function buildReceipt({ model, price, tokens, labels }: ReceiptInput): Re
     dollarsSavedPerCall,
     dollarsSavedPer1000,
     counts,
-    fidelityLabel: `LLM-judged: ${counts.SAFE} of ${labels.length} segments SAFE`,
+    fidelityLabel: fidelityLabel ?? `LLM-judged: ${counts.SAFE} of ${labels.length} segments SAFE`,
+    ...(compressor ? { compressor } : {}),
+    ...(tokensEstimated !== undefined ? { tokensEstimated } : {}),
   };
 }

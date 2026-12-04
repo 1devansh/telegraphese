@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { getConfig } from "../lib/config";
 import { LlmError } from "../lib/llm";
-import { callTool, TOOLS } from "../mcp/tools";
+import { callTool, TOOLS, toolsFor } from "../mcp/tools";
 import { echo, FakeProvider } from "./helpers/fakeProvider";
 
 const config = getConfig({ ANTHROPIC_API_KEY: "sk-test", TELEGRAPHESE_MAX_INPUT_CHARS: "200" });
@@ -44,5 +44,33 @@ describe("MCP tools", () => {
         }),
     });
     expect(failing).toMatchObject({ isError: true, content: [{ text: "The compress operator declined this message." }] });
+  });
+
+  it("offers `mode` only when local modes are on", () => {
+    const off = toolsFor(getConfig({}));
+    expect(off).toEqual([...TOOLS]);
+    for (const t of off) expect(t.inputSchema.properties).not.toHaveProperty("mode");
+    const on = toolsFor(getConfig({ TELEGRAPHESE_LOCAL_MODES: "on" }));
+    expect(on.map((t) => t.name)).toEqual(["compress", "verify", "samples"]);
+    for (const t of on.slice(0, 2)) expect(t.inputSchema.properties).toMatchObject({ mode: { enum: ["claude", "free", "verified"], default: "claude" } });
+    expect(on[2].inputSchema.properties).not.toHaveProperty("mode");
+  });
+
+  it("rejects non-claude modes while the flag is off", async () => {
+    const r = await callTool("compress", { text, mode: "free" }, deps);
+    expect(r).toMatchObject({ isError: true, content: [{ text: "Local modes are switched off on this server." }] });
+  });
+
+  it("runs free mode without a key and says so in the receipt", async () => {
+    const config = getConfig({ TELEGRAPHESE_LOCAL_MODES: "on" });
+    let made = 0;
+    const r = await callTool("verify", { text, mode: "free" }, { config, makeProvider: () => (made++, new FakeProvider({})) });
+    expect(r.isError).toBeUndefined();
+    expect(made).toBe(0);
+    expect(r.content[0].text).toContain("Mode: free");
+    expect(r.content[0].text).toContain("Tokens (estimated locally");
+    expect(r.content[0].text).toContain("Rule-checked:");
+    const verified = await callTool("verify", { text, mode: "verified" }, { config, makeProvider: () => new FakeProvider({}) });
+    expect(verified).toMatchObject({ isError: true, content: [{ text: "ANTHROPIC_API_KEY is not set for the Telegraphese MCP server." }] });
   });
 });

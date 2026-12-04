@@ -25,7 +25,7 @@ export default function Home() {
           <WireSeam />
           <CostStory />
           <WireSeam />
-          <TelegraphOffice live={config.hasApiKey} maxInputChars={config.maxInputChars} samples={SAMPLES} />
+          <TelegraphOffice live={config.hasApiKey} maxInputChars={config.maxInputChars} samples={SAMPLES} localModes={config.localModes} />
           <WireSeam />
           <HowItWorks />
           <WireSeam />

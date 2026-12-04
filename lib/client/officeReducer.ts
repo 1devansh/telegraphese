@@ -1,6 +1,6 @@
 // Client state for the telegraph office (design §7.2). Pure; live and fixture runs share it.
 
-import type { Compressed, Decoded, PipelineEvent, PipelineResult, SplitResult, Used, Verdict } from "../types";
+import type { Compressed, Decoded, Mode, PipelineEvent, PipelineResult, SplitResult, Used, Verdict } from "../types";
 
 /** Why a recorded run is on screen. "sample": an unedited bundled sample replays its recording, saving a paid live call. */
 export type FixtureReason = "sample" | "no_key" | "rate_limited" | "live_error";
@@ -9,6 +9,8 @@ export type OfficeState = {
   runId: number;
   status: "idle" | "running" | "done" | "error";
   mode: "live" | "fixture";
+  /** The compressor mode a live run asked for; missing means "claude". */
+  runMode?: Mode;
   fixture?: { reason: FixtureReason; detail?: string; at: string; model: string };
   split?: SplitResult;
   compressed?: Compressed[];
@@ -20,7 +22,7 @@ export type OfficeState = {
 };
 
 export type OfficeAction =
-  | { type: "startLive"; runId: number }
+  | { type: "startLive"; runId: number; runMode?: Mode }
   | { type: "startFixture"; runId: number; reason: FixtureReason; detail?: string; at: string; model: string }
   | { type: "event"; runId: number; event: PipelineEvent }
   | { type: "fail"; message: string; suggestSample: boolean }
@@ -31,7 +33,7 @@ export const initialOffice: OfficeState = { runId: 0, status: "idle", mode: "liv
 export function officeReducer(state: OfficeState, action: OfficeAction): OfficeState {
   switch (action.type) {
     case "startLive":
-      return { runId: action.runId, status: "running", mode: "live" };
+      return { runId: action.runId, status: "running", mode: "live", ...(action.runMode ? { runMode: action.runMode } : {}) };
     case "startFixture":
       return {
         runId: action.runId,
@@ -65,6 +67,11 @@ export function officeReducer(state: OfficeState, action: OfficeAction): OfficeS
     }
   }
   return state;
+}
+
+/** True when this run has no read-back stage (free mode: rules compress, offline rule check). */
+export function readBackSkipped(s: OfficeState): boolean {
+  return (s.result?.mode ?? s.runMode) === "free";
 }
 
 /** Last stage reached, for the operator's status line. */

@@ -1,9 +1,16 @@
 import type { Decoded, Segment } from "@/lib/types";
 
-type Props = { segments: Segment[]; trailing: string; decoded?: Decoded[]; busy: boolean };
+type Props = {
+  segments: Segment[];
+  trailing: string;
+  decoded?: Decoded[];
+  busy: boolean;
+  /** Rules mode: no read-back call is made; the offline rule check stands in. */
+  skipped?: boolean;
+};
 
 /** R10.3: the decoded text, printed on a second form. */
-export function ReadBackSlip({ segments, trailing, decoded, busy }: Props) {
+export function ReadBackSlip({ segments, trailing, decoded, busy, skipped = false }: Props) {
   const byId = new Map(decoded?.map((d) => [d.id, d.decoded]));
   const text = decoded
     ? segments
@@ -31,7 +38,12 @@ export function ReadBackSlip({ segments, trailing, decoded, busy }: Props) {
           <p className="text-sm text-ink-soft">Decoded by a second clerk who never saw your original.</p>
         </div>
       </header>
-      {decoded ? (
+      {skipped ? (
+        <p className="font-type text-ink-soft">
+          Skipped in rules mode: no read-back call is made. An offline rule check stands in, confirming that every number,
+          negation, rule word, name, code span and link survived the rewrite.
+        </p>
+      ) : decoded ? (
         <p data-lenis-prevent className="max-h-80 overflow-y-auto whitespace-pre-wrap break-words font-type text-[0.95rem] leading-relaxed">{text}</p>
       ) : (
         <p className="font-type text-ink-soft">{busy ? "Awaiting the read-back\u2026" : "No read-back yet."}</p>

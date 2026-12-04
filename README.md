@@ -47,6 +47,25 @@ page says so.
 | `npm run mcp` | Starts the stdio MCP server |
 | `npm run verify:steering` | Verifies `.kiro/steering/*.md` and prints SAFE/RISKY/LOST and savings |
 
+## Modes
+Off by default. Set `TELEGRAPHESE_LOCAL_MODES=on` (or `true` / `1`) to add an "Operator" toggle to
+the telegram blank and an optional `mode` to the MCP `compress` and `verify` tools.
+
+| Mode | Compress | Meaning check | Claude calls |
+|---|---|---|---|
+| `claude` (default) | Claude | read-back + audit | 3 |
+| `free` | local rules | offline invariant check | 0 |
+| `verified` | local rules | invariant check, then Claude read-back + audit | 2 |
+
+The local rules drop filler, politeness and articles outside code, quotes, URLs, paths, emails,
+placeholders and numbers, and never touch negations, modals or quantifiers. The invariant check
+marks a segment LOST (and keeps your original) if any number, negation, rule word, name, code
+span or link went missing. `free` needs no API key: it uses Claude's free token counter when a key
+is set and a local estimate (about 4 characters per token) otherwise, and the receipt says which.
+On the site, `free` runs have their own limit, `TELEGRAPHESE_FREE_RATE_LIMIT_PER_HOUR` (default
+120 per IP per hour), so they never use the paid quota. On the public MCP endpoint they need no
+access code but share its rate limit. Bundled samples replay their recordings only in `claude` mode.
+
 ## Use it from Kiro (MCP)
 The office is also an MCP server. Three tools:
 - `samples { id? }`: free and instant, no model call. Lists the bundled samples, or returns one's recorded run.
@@ -105,7 +124,8 @@ The server also reads `.env.local` from the repo, so you can leave `env` out if 
 2. Add `ANTHROPIC_API_KEY` as an environment variable. Optional: `TELEGRAPHESE_MODEL`,
    `TELEGRAPHESE_MAX_INPUT_CHARS`, `TELEGRAPHESE_RATE_LIMIT_PER_HOUR`, and for the public MCP
    endpoint `TELEGRAPHESE_MCP_ACCESS_CODE`, `TELEGRAPHESE_MCP_LIVE`, `TELEGRAPHESE_MCP_MAX_INPUT_CHARS`,
-   `TELEGRAPHESE_MCP_RATE_LIMIT_PER_HOUR`.
+   `TELEGRAPHESE_MCP_RATE_LIMIT_PER_HOUR`, and for the local compressor modes `TELEGRAPHESE_LOCAL_MODES`,
+   `TELEGRAPHESE_FREE_RATE_LIMIT_PER_HOUR`.
 3. Deploy. The API route allows up to 300 s (`maxDuration`) because a run makes three sequential
    model calls.
 

@@ -16,7 +16,7 @@ async function main() {
   const server = createMcpServer({ config, makeProvider: (m) => new AnthropicProvider(m) });
 
   await server.connect(new StdioServerTransport());
-  console.error(`telegraphese MCP ready (model ${config.model}${config.hasApiKey ? "" : ", NO API KEY"})`);
+  console.error(`telegraphese MCP ready (model ${config.model}${config.hasApiKey ? "" : ", NO API KEY"}${config.localModes ? ", local modes on" : ""})`);
 }
 
 main().catch((err) => {

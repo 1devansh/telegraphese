@@ -45,4 +45,16 @@ describe("/api/mcp with an access code configured", () => {
     // Past the gate: with no API key the tool itself answers.
     expect(await text(await POST(call("http://x/api/mcp?code=wire-123", "compress", { text: "Hi there." })))).toMatch(/ANTHROPIC_API_KEY is not set/);
   });
+
+  it("lets free (rules-only) runs through without the code when local modes are on", async () => {
+    process.env.TELEGRAPHESE_MCP_ACCESS_CODE = "wire-123";
+    vi.stubEnv("ANTHROPIC_API_KEY", "");
+    vi.stubEnv("TELEGRAPHESE_LOCAL_MODES", "on");
+    vi.resetModules();
+    const { POST } = await import("../app/api/mcp/route");
+
+    const free = await text(await POST(call("http://x/api/mcp", "compress", { text: "Please run the tests.", mode: "free" })));
+    expect(free).toContain("Mode: free");
+    expect(await text(await POST(call("http://x/api/mcp", "compress", { text: "Hi there.", mode: "verified" })))).toMatch(/need an access code/);
+  });
 });

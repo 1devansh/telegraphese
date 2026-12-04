@@ -25,6 +25,9 @@ export type SegmentResult = {
   used: Used;
 };
 
+/** Which compressor and meaning check a run uses. "claude" is the default three-call pipeline. */
+export type Mode = "claude" | "free" | "verified";
+
 export type ModelPrice = { inputPerMTok: number; outputPerMTok: number };
 
 export type Receipt = {
@@ -36,10 +39,16 @@ export type Receipt = {
   dollarsSavedPer1000: number | null;
   counts: Record<Label, number>;
   fidelityLabel: string;
+  /** Who compressed the text. Missing (older fixtures) means "claude". */
+  compressor?: "claude" | "rules";
+  /** True when token counts are a local estimate, not Claude's counter. Missing means false. */
+  tokensEstimated?: boolean;
 };
 
 export type PipelineResult = {
   model: string;
+  /** Missing (older fixtures) means "claude". */
+  mode?: Mode;
   segments: SegmentResult[];
   trailing: string;
   compressedText: string;

@@ -10,7 +10,8 @@ export const maxDuration = 300;
 
 const config = getConfig();
 const limiter = new RateLimiter(config.rateLimitPerHour);
+const freeLimiter = new RateLimiter(config.freeRateLimitPerHour);
 
 export async function POST(req: Request): Promise<Response> {
-  return handleTelegraph(req, { config, limiter, makeProvider: (model) => new AnthropicProvider(model) });
+  return handleTelegraph(req, { config, limiter, freeLimiter, makeProvider: (model) => new AnthropicProvider(model) });
 }

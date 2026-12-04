@@ -4,7 +4,8 @@ import type { Config } from "../lib/config";
 import type { LlmProvider } from "../lib/llm";
 import { PipelineError, runPipeline } from "../lib/pipeline/run";
 import { priceFor } from "../lib/pricing";
-import type { PipelineResult, SampleFixture } from "../lib/types";
+import { parseMode } from "../lib/telegraphHandler";
+import type { Mode, PipelineResult, SampleFixture } from "../lib/types";
 import { SAMPLES } from "../fixtures";
 
 export const TOOLS = [
@@ -47,14 +48,49 @@ export const TOOLS = [
 
 export const LIVE_TOOLS: readonly string[] = ["compress", "verify"];
 
+const MODE_PROPERTY = {
+  type: "string",
+  enum: ["claude", "free", "verified"],
+  default: "claude",
+  description:
+    "claude: Claude compresses, reads back and audits (3 model calls). " +
+    "free: local rules compress and an offline rule check verifies (0 model calls). " +
+    "verified: local rules compress, rule check, then Claude reads back and audits (2 model calls).",
+} as const;
+
+/** The tool list for this server. With local modes on, compress and verify take an optional `mode`. */
+export function toolsFor(config: Pick<Config, "localModes">) {
+  if (!config.localModes) return [...TOOLS];
+  return TOOLS.map((t) =>
+    LIVE_TOOLS.includes(t.name)
+      ? { ...t, inputSchema: { ...t.inputSchema, properties: { ...t.inputSchema.properties, mode: MODE_PROPERTY } } }
+      : t,
+  );
+}
+
+const MODE_NOTES: Record<Mode, string> = {
+  claude: "",
+  free: "Mode: free (local rules compressor and offline rule check, 0 model calls).",
+  verified: "Mode: verified (local rules compressor, rule check, then Claude read-back and audit, 2 model calls).",
+};
+
+/** The `mode` a tool call asks for, validated against the server's flag; null when it is not allowed. */
+export function requestedMode(args: unknown, config: Pick<Config, "localModes">): Mode | null {
+  const parsed = parseMode((args as { mode?: unknown } | undefined)?.mode, config.localModes);
+  return parsed.ok ? parsed.mode : null;
+}
+
 export type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 
 const errorResult = (text: string): ToolResult => ({ content: [{ type: "text", text }], isError: true });
 
 export function receiptSummary(r: PipelineResult): string {
   const rc = r.receipt;
+  const mode = r.mode ?? "claude";
+  const tokens = rc.tokensEstimated ? "Tokens (estimated locally, about 4 characters per token)" : "Tokens";
   const lines = [
-    `Tokens: ${rc.tokens.original} original -> ${rc.tokens.final} final (${rc.percentSaved}% saved; all-telegraphese would be ${rc.tokens.compressed}).`,
+    ...(MODE_NOTES[mode] ? [MODE_NOTES[mode]] : []),
+    `${tokens}: ${rc.tokens.original} original -> ${rc.tokens.final} final (${rc.percentSaved}% saved; all-telegraphese would be ${rc.tokens.compressed}).`,
     rc.dollarsSavedPerCall !== null
       ? `Saved $${rc.dollarsSavedPerCall.toPrecision(3)} per call, $${rc.dollarsSavedPer1000!.toPrecision(3)} per 1,000 calls at ${rc.model} input price.`
       : `No price on file for ${rc.model}; dollar figures unavailable.`,
@@ -83,10 +119,19 @@ export async function callTool(
   if (text.length > config.maxInputChars) {
     return errorResult(`Text too long: the limit is ${config.maxInputChars} characters; this is ${text.length}.`);
   }
-  if (!config.hasApiKey) return errorResult("ANTHROPIC_API_KEY is not set for the Telegraphese MCP server.");
+  const parsed = parseMode((args as { mode?: unknown }).mode, config.localModes);
+  if (!parsed.ok) return errorResult(parsed.message);
+  const mode = parsed.mode;
+  // Free runs make no paid model call: no key needed (tokens are estimated without one).
+  if (mode !== "free" && !config.hasApiKey) return errorResult("ANTHROPIC_API_KEY is not set for the Telegraphese MCP server.");
 
   try {
-    const result = await runPipeline(text, { llm: deps.makeProvider(config.model), model: config.model, price: priceFor(config.model) });
+    const llm = config.hasApiKey ? deps.makeProvider(config.model) : undefined;
+    const base = { llm, model: config.model, price: priceFor(config.model) };
+    const result = await runPipeline(
+      text,
+      mode === "claude" ? base : { ...base, mode, ...(mode === "free" && llm ? { counter: (t: string) => llm.countTokens(t) } : {}) },
+    );
     const body =
       name === "compress"
         ? `${result.finalText}\n\n---\n${receiptSummary(result)}`

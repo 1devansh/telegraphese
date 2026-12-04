@@ -18,23 +18,30 @@ const STATIONS = [
 
 const SPOKEN: Record<StationState, string> = { pending: "pending", active: "working", complete: "done", fault: "fault" };
 
-function statesFor(progress: Progress, faultAt: number): StationState[] {
+const SKIPPED_HINT = "skipped (rules mode)";
+
+function statesFor(progress: Progress, faultAt: number, skip: number): StationState[] {
   if (progress === "idle") return STATIONS.map(() => "pending");
-  if (progress === "done") return STATIONS.map(() => "complete");
+  if (progress === "done") return STATIONS.map((_, i) => (i === skip ? "pending" : "complete"));
   if (progress === "error") return STATIONS.map((_, i) => (i < faultAt ? "complete" : i === faultAt ? "fault" : "pending"));
   const reached = STATIONS.findIndex((s) => s.stage === progress);
-  return STATIONS.map((_, i) => (i <= reached ? "complete" : i === reached + 1 ? "active" : "pending"));
+  // The next working station, stepping over a skipped one.
+  const next = reached + 1 === skip ? reached + 2 : reached + 1;
+  return STATIONS.map((_, i) => (i === skip ? "pending" : i <= reached ? "complete" : i === next ? "active" : "pending"));
 }
 
 type Props = {
   progress: Progress;
   /** On error: index of the station that was working when the line faulted. */
   faultAt?: number;
+  /** True when the run has no read-back stage (rules mode): that station is shown as skipped. */
+  skipReadBack?: boolean;
 };
 
 /** The pipeline as a wire between five brass terminals; the working station glows. */
-export function PipelineRail({ progress, faultAt = 0 }: Props) {
-  const states = statesFor(progress, faultAt);
+export function PipelineRail({ progress, faultAt = 0, skipReadBack = false }: Props) {
+  const skip = skipReadBack ? STATIONS.findIndex((s) => s.stage === "readBack") : -1;
+  const states = statesFor(progress, faultAt, skip);
   const activeRef = useRef<HTMLSpanElement | null>(null);
 
   // One brief flash of the working terminal per word printed on the tape.
@@ -54,9 +61,17 @@ export function PipelineRail({ progress, faultAt = 0 }: Props) {
     <ol aria-label="Pipeline" className="rail">
       {STATIONS.map((s, i) => {
         const state = states[i];
-        const next = states[i + 1];
+        const skipped = i === skip;
+        // Current flows past a skipped station, so its wire takes the state of the station after it.
+        const next = i + 1 === skip ? states[i + 2] : states[i + 1];
         return (
-          <li key={s.stage} className="rail-station" data-state={state} aria-current={state === "active" ? "step" : undefined}>
+          <li
+            key={s.stage}
+            className="rail-station"
+            data-state={state}
+            data-skipped={skipped || undefined}
+            aria-current={state === "active" ? "step" : undefined}
+          >
             {next && <span aria-hidden="true" className="rail-wire" data-state={next === "active" ? "live" : next} />}
             <span aria-hidden="true" className="rail-terminal" ref={state === "active" ? activeRef : undefined}>
               <span className="rail-screw" />
@@ -70,9 +85,9 @@ export function PipelineRail({ progress, faultAt = 0 }: Props) {
             <span className="rail-text">
               <span className="rail-name">
                 {s.name}
-                <span className="sr-only">, {SPOKEN[state]}</span>
+                <span className="sr-only">, {skipped ? "skipped" : SPOKEN[state]}</span>
               </span>
-              <span className="rail-hint">{s.hint}</span>
+              <span className="rail-hint">{skipped ? SKIPPED_HINT : s.hint}</span>
               {state === "fault" && (
                 <span aria-hidden="true" className="rail-fault">
                   fault

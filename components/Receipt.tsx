@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
-import type { PipelineResult } from "@/lib/types";
+import type { Mode, PipelineResult } from "@/lib/types";
 import { formatInt, formatUsd } from "./format";
 import { LabelTag } from "./LabelTag";
 import { useCountUp } from "./office/useCountUp";
@@ -30,9 +30,17 @@ const SPECKS: [number, number, number][] = [
   [-5.2, 0.4, 0.14],
 ];
 
+const OPERATOR: Record<Mode, string> = {
+  claude: "Claude \u00b7 3 calls",
+  free: "Rules \u00b7 free, 0 calls",
+  verified: "Rules + Claude check \u00b7 2 calls",
+};
+
 /** R5 / R10.5: the stamped receipt. */
 export function Receipt({ result }: { result: PipelineResult }) {
   const r = result.receipt;
+  const mode: Mode = result.mode ?? "claude";
+  const estimated = r.tokensEstimated === true;
   const restored = result.segments.filter((s) => s.label !== "SAFE").length;
   const keptOriginal = result.segments.filter((s) => s.used === "original" && s.kind !== "verbatim").length;
   const count = useCountUp(r.percentSaved);
@@ -64,6 +72,10 @@ export function Receipt({ result }: { result: PipelineResult }) {
             {r.model}
             {r.price ? ` at $${r.price.inputPerMTok} per 1M input tokens` : ""}
           </p>
+          <p className="mt-1 font-mono text-[0.68rem] uppercase tracking-[0.18em] text-ink-soft">
+            Operator: {OPERATOR[mode]}
+            {estimated ? " \u00b7 tokens estimated" : ""}
+          </p>
         </header>
 
         <div className="relative mt-5 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
@@ -82,7 +94,7 @@ export function Receipt({ result }: { result: PipelineResult }) {
             {count.done && (
               <>
                 <div className="stamp stamp-slam px-3 py-1.5 text-center leading-tight">
-                  <span className="block text-[0.7rem] tracking-[0.2em]">READ BACK</span>
+                  <span className="block text-[0.7rem] tracking-[0.2em]">{mode === "free" ? "RULE CHECKED" : "READ BACK"}</span>
                   <span className="block text-2xl tracking-wide">{r.percentSaved.toFixed(0)}% SAVED</span>
                 </div>
                 {SPECKS.map(([x, y, s], i) => (
@@ -156,9 +168,20 @@ export function Receipt({ result }: { result: PipelineResult }) {
         </div>
 
         <p className="mt-4 font-serif text-xs leading-relaxed text-ink-soft">
-          Tokens counted by Claude&rsquo;s own counter (<code>messages.countTokens</code>). Each count includes a few tokens of
-          message framing, so the % saved slightly understates the real saving. Fidelity is judged by a model, not
-          guaranteed.
+          {estimated ? (
+            <>
+              Tokens estimated locally at about four characters per token, because this server has no access to
+              Claude&rsquo;s counter. Real counts will differ.
+            </>
+          ) : (
+            <>
+              Tokens counted by Claude&rsquo;s own counter (<code>messages.countTokens</code>). Each count includes a few tokens of
+              message framing, so the % saved slightly understates the real saving.
+            </>
+          )}{" "}
+          {mode === "free"
+            ? "Fidelity is checked by offline rules (numbers, negations, rule words, names, code and links kept), not by a model, and not guaranteed."
+            : "Fidelity is judged by a model, not guaranteed."}
         </p>
       </section>
     </div>

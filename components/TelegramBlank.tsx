@@ -1,6 +1,6 @@
 "use client";
 
-import type { SampleFixture } from "@/lib/types";
+import type { Mode, SampleFixture } from "@/lib/types";
 import { formatInt } from "./format";
 import { useTilt } from "./office/useTilt";
 
@@ -10,15 +10,46 @@ type Props = {
   samples: SampleFixture[];
   maxInputChars: number;
   live: boolean;
+  /** Show the operator (compressor mode) toggle. */
+  localModes: boolean;
+  mode: Mode;
   busy: boolean;
   inputError?: string;
   onText: (t: string) => void;
   onSample: (id: string) => void;
+  onMode: (m: Mode) => void;
   onSend: () => void;
 };
 
+const MODES: { id: Mode; label: string }[] = [
+  { id: "claude", label: "Claude \u00b7 3 calls" },
+  { id: "free", label: "Rules \u00b7 free, 0 calls" },
+  { id: "verified", label: "Rules + Claude check \u00b7 2 calls" },
+];
+
+function wireNote(live: boolean, mode: Mode): string {
+  if (mode === "free") return "Rules wire: local compressor and rule check, no model calls, about a second.";
+  if (!live) return "Live wire down on this server. Samples play recorded runs.";
+  if (mode === "verified") return "Live wire: local compressor, then two model calls to read back and audit.";
+  return "Live wire: three model calls, about a minute.";
+}
+
 /** R10.1: the telegram blank. */
-export function TelegramBlank({ text, sampleId, samples, maxInputChars, live, busy, inputError, onText, onSample, onSend }: Props) {
+export function TelegramBlank({
+  text,
+  sampleId,
+  samples,
+  maxInputChars,
+  live,
+  localModes,
+  mode,
+  busy,
+  inputError,
+  onText,
+  onSample,
+  onMode,
+  onSend,
+}: Props) {
   const over = text.length > maxInputChars;
   const sample = samples.find((s) => s.id === sampleId);
   const edited = !!sample && sample.text !== text;
@@ -81,9 +112,36 @@ export function TelegramBlank({ text, sampleId, samples, maxInputChars, live, bu
             ))}
           </div>
           <p className="min-h-5 text-sm text-ink-soft">
-            {sample ? (edited ? "Edited sample: runs live only; no recorded result." : sample.description) : "Paste a prompt, system message or steering file."}
+            {sample
+              ? edited
+                ? "Edited sample: runs live only; no recorded result."
+                : mode === "claude"
+                  ? sample.description
+                  : `${sample.description} Runs live: recordings are Claude-mode only.`
+              : "Paste a prompt, system message or steering file."}
           </p>
         </fieldset>
+
+        {localModes && (
+          <fieldset className="mt-3 grid gap-2">
+            <legend className="mb-2 font-mono text-[0.72rem] font-medium uppercase tracking-[0.18em] text-ink">Operator</legend>
+            <div className="operator-toggle">
+              {MODES.map((m) => (
+                <label key={m.id} className="operator-option">
+                  <input
+                    type="radio"
+                    name="operator-mode"
+                    value={m.id}
+                    checked={mode === m.id}
+                    onChange={() => onMode(m.id)}
+                    className="operator-input sr-only"
+                  />
+                  <span className="operator-face">{m.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        )}
 
         <div className="mt-3 grid gap-1.5">
           <label htmlFor="message" className="font-mono text-[0.72rem] font-medium uppercase tracking-[0.18em] text-ink">
@@ -112,7 +170,7 @@ export function TelegramBlank({ text, sampleId, samples, maxInputChars, live, bu
 
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4 border-t border-dashed border-rule pt-5">
           <p className="max-w-[34ch] text-sm text-ink-soft">
-            {live ? "Live wire: three model calls, about a minute." : "Live wire down on this server. Samples play recorded runs."}
+            {wireNote(live, mode)}
           </p>
           <button type="submit" disabled={busy} className="btn-send">
             {busy ? (

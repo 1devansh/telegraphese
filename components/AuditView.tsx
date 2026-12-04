@@ -10,6 +10,8 @@ type Props = {
   verdicts?: Verdict[];
   used?: { id: number; used: Used }[];
   busy: boolean;
+  /** Rules mode: verdicts come from the offline rule check, not a model judge. */
+  ruleChecked?: boolean;
 };
 
 const ORDER: Label[] = ["SAFE", "RISKY", "LOST"];
@@ -20,7 +22,7 @@ const MEANING: Record<Label, string> = {
 };
 
 /** R10.4: the original text, each segment marked with its verdict; reason on hover and focus. */
-export function AuditView({ segments, trailing, verdicts, used, busy }: Props) {
+export function AuditView({ segments, trailing, verdicts, used, busy, ruleChecked = false }: Props) {
   const [active, setActive] = useState<number | null>(null);
   const byId = new Map(verdicts?.map((v) => [v.id, v]));
   const usedById = new Map(used?.map((u) => [u.id, u.used]));
@@ -37,7 +39,11 @@ export function AuditView({ segments, trailing, verdicts, used, busy }: Props) {
           <h2 id="audit-title" className="font-type text-lg tracking-wide">
             Audit
           </h2>
-          <p className="text-sm text-ink-soft">Your original, judged segment by segment against the read-back.</p>
+          <p className="text-sm text-ink-soft">
+            {ruleChecked
+              ? "Your original, checked segment by segment for every must-never-change item."
+              : "Your original, judged segment by segment against the read-back."}
+          </p>
         </div>
         {verdicts && (
           <ul className="mt-3 grid grid-cols-3 gap-2 text-sm" aria-label="Verdict counts">
@@ -99,12 +105,14 @@ export function AuditView({ segments, trailing, verdicts, used, busy }: Props) {
                 <p className="mt-1">{activeVerdict.reason}</p>
               </>
             ) : (
-              <p className="text-ink-soft">Hover over or tab to any segment to read the judge&rsquo;s reason.</p>
+              <p className="text-ink-soft">
+                Hover over or tab to any segment to read {ruleChecked ? "the rule check\u2019s" : "the judge\u2019s"} reason.
+              </p>
             )}
           </div>
         </>
       ) : (
-        <p className="font-type text-ink-soft">{busy ? "The audit clerk is comparing\u2026" : "No audit yet."}</p>
+        <p className="font-type text-ink-soft">{busy ? (ruleChecked ? "The rule clerk is checking\u2026" : "The audit clerk is comparing\u2026") : "No audit yet."}</p>
       )}
     </section>
   );

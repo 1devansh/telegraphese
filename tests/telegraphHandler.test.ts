@@ -96,4 +96,54 @@ describe("POST /api/telegraph", () => {
     });
     expect(JSON.stringify(ev)).not.toContain("secret");
   });
+
+  describe("local modes", () => {
+    it("rejects any non-claude mode while the flag is off", async () => {
+      const d = deps();
+      for (const mode of ["free", "verified", "bogus"]) {
+        const res = await handleTelegraph(post({ text: "Hello there.", mode }), d);
+        expect(res.status).toBe(400);
+        expect(await res.json()).toEqual({ code: "bad_request", message: "Local modes are switched off on this server." });
+      }
+      expect((await handleTelegraph(post({ text: "Hello there.", mode: "claude" }), d)).status).toBe(200);
+      expect(d.calls).toBe(1);
+    });
+
+    it("rejects an unknown mode with the flag on", async () => {
+      const res = await handleTelegraph(post({ text: "Hello there.", mode: "bogus" }), deps({ env: { TELEGRAPHESE_LOCAL_MODES: "on" } }));
+      expect(res.status).toBe(400);
+      expect(await res.json()).toMatchObject({ code: "bad_request" });
+    });
+
+    it("runs free mode without a key, without a provider and on its own limiter", async () => {
+      const limiter = new RateLimiter(1);
+      const d = deps({ env: { TELEGRAPHESE_LOCAL_MODES: "on", ANTHROPIC_API_KEY: "" }, limiter });
+      const free = { ...d, freeLimiter: new RateLimiter(5) };
+      const ev = await events(await handleTelegraph(post({ text: "Please run the tests.", mode: "free" }), free));
+      expect(ev.map((e) => e.type)).toEqual(["split", "compress", "audit", "restore", "result"]);
+      const result = (ev.at(-1) as Extract<PipelineEvent, { type: "result" }>).result;
+      expect(result).toMatchObject({ mode: "free", receipt: { compressor: "rules", tokensEstimated: true } });
+      expect(free.calls).toBe(0);
+      // The paid limiter was not touched; verified still needs a key.
+      expect(limiter.check("unknown").ok).toBe(true);
+      expect((await handleTelegraph(post({ text: "Hi there.", mode: "verified" }), free)).status).toBe(503);
+    });
+
+    it("uses Claude's token counter for free mode when a key is set", async () => {
+      const llm = new FakeProvider({});
+      const d = { ...deps({ env: { TELEGRAPHESE_LOCAL_MODES: "true" }, makeProvider: () => llm }), freeLimiter: new RateLimiter(5) };
+      const ev = await events(await handleTelegraph(post({ text: "Please run the tests.", mode: "free" }), d));
+      expect((ev.at(-1) as Extract<PipelineEvent, { type: "result" }>).result.receipt.tokensEstimated).toBe(false);
+      expect(llm.requests).toHaveLength(0);
+      expect(llm.counted.length).toBeGreaterThan(0);
+    });
+
+    it("rate-limits free mode separately", async () => {
+      const d = { ...deps({ env: { TELEGRAPHESE_LOCAL_MODES: "1" } }), freeLimiter: new RateLimiter(1) };
+      expect((await handleTelegraph(post({ text: "Hi there.", mode: "free" }), d)).status).toBe(200);
+      const res = await handleTelegraph(post({ text: "Hi there.", mode: "free" }), d);
+      expect(res.status).toBe(429);
+      expect((await handleTelegraph(post({ text: "Hi there." }), d)).status).toBe(200);
+    });
+  });
 });
