@@ -3,12 +3,19 @@
 export const DEFAULT_MODEL = "claude-opus-5-5";
 export const DEFAULT_MAX_INPUT_CHARS = 12_000;
 export const DEFAULT_RATE_LIMIT_PER_HOUR = 10;
+/** The public MCP endpoint (/api/mcp) gets a smaller input cap and its own, tighter hourly limit. */
+export const DEFAULT_MCP_MAX_INPUT_CHARS = 6_000;
+export const DEFAULT_MCP_RATE_LIMIT_PER_HOUR = 5;
 
 export type Config = {
   model: string;
   maxInputChars: number;
   rateLimitPerHour: number;
   hasApiKey: boolean;
+  /** Public MCP endpoint: live tools on unless TELEGRAPHESE_MCP_LIVE=off (the free samples tool always works). */
+  mcpLive: boolean;
+  mcpMaxInputChars: number;
+  mcpRateLimitPerHour: number;
 };
 
 function positiveInt(value: string | undefined, fallback: number): number {
@@ -23,5 +30,8 @@ export function getConfig(env: Record<string, string | undefined> = process.env)
     maxInputChars: positiveInt(env.TELEGRAPHESE_MAX_INPUT_CHARS, DEFAULT_MAX_INPUT_CHARS),
     rateLimitPerHour: positiveInt(env.TELEGRAPHESE_RATE_LIMIT_PER_HOUR, DEFAULT_RATE_LIMIT_PER_HOUR),
     hasApiKey: Boolean(key) && key !== "your-key-here",
+    mcpLive: env.TELEGRAPHESE_MCP_LIVE?.trim().toLowerCase() !== "off",
+    mcpMaxInputChars: positiveInt(env.TELEGRAPHESE_MCP_MAX_INPUT_CHARS, DEFAULT_MCP_MAX_INPUT_CHARS),
+    mcpRateLimitPerHour: positiveInt(env.TELEGRAPHESE_MCP_RATE_LIMIT_PER_HOUR, DEFAULT_MCP_RATE_LIMIT_PER_HOUR),
   };
 }

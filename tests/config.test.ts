@@ -9,7 +9,11 @@ describe("config", () => {
       maxInputChars: 12000,
       rateLimitPerHour: 10,
       hasApiKey: false,
+      mcpLive: true,
+      mcpMaxInputChars: 6000,
+      mcpRateLimitPerHour: 5,
     });
+    expect(getConfig({ TELEGRAPHESE_MCP_LIVE: "OFF" }).mcpLive).toBe(false);
   });
 
   it("reads overrides and ignores invalid numbers and the placeholder key", () => {

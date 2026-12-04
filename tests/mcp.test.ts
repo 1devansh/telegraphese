@@ -10,8 +10,8 @@ const text = "Please always run the full test suite before every single commit."
 
 describe("MCP tools", () => {
   it("lists compress and verify with JSON Schema inputs", () => {
-    expect(TOOLS.map((t) => t.name)).toEqual(["compress", "verify"]);
-    for (const t of TOOLS) expect(t.inputSchema.required).toEqual(["text"]);
+    expect(TOOLS.map((t) => t.name)).toEqual(["compress", "verify", "samples"]);
+    for (const t of TOOLS.filter((t) => t.name !== "samples")) expect(t.inputSchema).toMatchObject({ required: ["text"] });
   });
 
   it("compress returns final text then the receipt", async () => {

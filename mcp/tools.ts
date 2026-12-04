@@ -4,7 +4,8 @@ import type { Config } from "../lib/config";
 import type { LlmProvider } from "../lib/llm";
 import { PipelineError, runPipeline } from "../lib/pipeline/run";
 import { priceFor } from "../lib/pricing";
-import type { PipelineResult } from "../lib/types";
+import type { PipelineResult, SampleFixture } from "../lib/types";
+import { SAMPLES } from "../fixtures";
 
 export const TOOLS = [
   {
@@ -31,7 +32,20 @@ export const TOOLS = [
       additionalProperties: false,
     },
   },
+  {
+    name: "samples",
+    description:
+      "Free and instant (no model call): without an id, lists the bundled sample prompts; with an id, returns that sample's " +
+      "recorded verify run (every verdict, the final text and the receipt). Try it before spending a live compress or verify call.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "string", description: "A sample id from the list, e.g. support-bot." } },
+      additionalProperties: false,
+    },
+  },
 ] as const;
+
+export const LIVE_TOOLS: readonly string[] = ["compress", "verify"];
 
 export type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
 
@@ -61,6 +75,7 @@ export async function callTool(
   args: unknown,
   deps: { config: Config; makeProvider: (model: string) => LlmProvider },
 ): Promise<ToolResult> {
+  if (name === "samples") return samplesTool(args);
   if (name !== "compress" && name !== "verify") return errorResult(`Unknown tool: ${name}`);
   const text = (args as { text?: unknown } | undefined)?.text;
   if (typeof text !== "string" || text.trim() === "") return errorResult("Pass non-empty `text`.");
@@ -80,4 +95,24 @@ export async function callTool(
   } catch (err) {
     return errorResult(err instanceof PipelineError ? err.message : "Telegraphese failed unexpectedly.");
   }
+}
+
+export function samplesTool(args: unknown, samples: SampleFixture[] = SAMPLES): ToolResult {
+  const id = (args as { id?: unknown } | undefined)?.id;
+  if (id === undefined || id === "") {
+    const list = samples.map(
+      (s) => `- ${s.id}: ${s.title}${s.recorded ? ` (recorded, ${s.recorded.result.receipt.percentSaved}% saved)` : " (not recorded)"}`,
+    );
+    return { content: [{ type: "text", text: `Bundled samples. Call samples { id } for a recorded run:\n${list.join("\n")}` }] };
+  }
+  const sample = samples.find((s) => s.id === id);
+  if (!sample) return errorResult(`Unknown sample id: ${String(id)}. Call samples with no id to list them.`);
+  if (!sample.recorded) return errorResult(`Sample ${sample.id} has no recorded run yet.`);
+  const r = sample.recorded.result;
+  const head = `Recorded run (not live) of "${sample.title}", made ${sample.recorded.at.slice(0, 10)} with ${sample.recorded.model}.`;
+  return {
+    content: [
+      { type: "text", text: `${head}\n\n${verdictLines(r)}\n\n--- Final text ---\n${r.finalText}\n\n--- Receipt ---\n${receiptSummary(r)}` },
+    ],
+  };
 }
