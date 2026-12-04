@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "../useReducedMotion";
+import { likelyWeakGpu } from "./useQualityTier";
 
 /**
  * Start fetching the 3D chunk as soon as this module runs in the browser, instead of waiting
@@ -17,44 +18,33 @@ scenePreload?.catch(() => {});
 
 const HeroScene = dynamic(() => scenePreload ?? import("./HeroScene"), { ssr: false });
 
-/** True when the browser can create a WebGL context. The probe context is released at once. */
-function hasWebGL(): boolean {
+type Probe = { ok: boolean; weakGpu: boolean };
+
+/**
+ * Whether the browser can create a WebGL context, and whether its GPU is likely too weak for
+ * the top quality tier. The probe context is released at once.
+ */
+function probeWebGL(): Probe {
   try {
     const canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
-    if (!gl) return false;
+    const gl = (canvas.getContext("webgl2") ?? canvas.getContext("webgl")) as WebGLRenderingContext | null;
+    if (!gl) return { ok: false, weakGpu: false };
+    let renderer = "";
+    try {
+      const info = gl.getExtension("WEBGL_debug_renderer_info");
+      renderer = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER) ?? "");
+    } catch {
+      // Renderer name unavailable: judge by core count alone.
+    }
     gl.getExtension("WEBGL_lose_context")?.loseContext();
-    return true;
+    return { ok: true, weakGpu: likelyWeakGpu(renderer, navigator.hardwareConcurrency) };
   } catch {
-    return false;
+    return { ok: false, weakGpu: false };
   }
 }
 
 /** Fraction of the hero scrolled above the viewport at which the scene stops rendering. */
 const PAUSE_SCROLLED_OUT = 0.85;
-/** Longest wait for an idle slot before the scene mounts anyway. */
-const IDLE_TIMEOUT_MS = 900;
-
-/**
- * Runs `fn` after the next paint, in an idle slot, so mounting the scene doesn't hold up the
- * page's first frames (the CSS hero intro plays then). Returns a cancel function.
- */
-function afterPaintWhenIdle(fn: () => void): () => void {
-  let idle = 0;
-  let timer = 0;
-  const raf = requestAnimationFrame(() => {
-    if (typeof window.requestIdleCallback === "function") {
-      idle = window.requestIdleCallback(fn, { timeout: IDLE_TIMEOUT_MS });
-    } else {
-      timer = window.setTimeout(fn, 200);
-    }
-  });
-  return () => {
-    cancelAnimationFrame(raf);
-    if (idle) window.cancelIdleCallback(idle);
-    if (timer) window.clearTimeout(timer);
-  };
-}
 
 /**
  * Decorative 3D layer behind the hero text. Renders nothing (so the CSS poster shows) on the
@@ -63,6 +53,7 @@ function afterPaintWhenIdle(fn: () => void): () => void {
 export function HeroCanvas() {
   const reduced = useReducedMotion(); // true during the server render
   const [supported, setSupported] = useState<boolean | null>(null);
+  const [weakGpu, setWeakGpu] = useState(false);
   const [lost, setLost] = useState(false);
   const [wrapper, setWrapper] = useState<HTMLDivElement | null>(null);
   const dimmer = useRef<HTMLDivElement>(null);
@@ -74,10 +65,16 @@ export function HeroCanvas() {
   const disabled = reduced || lost || supported === false;
   const enabled = !disabled && supported === true;
 
-  // The WebGL probe and the scene mount wait for an idle slot after first paint.
+  // Probe and mount one frame after the first paint. The hero text intro runs on the
+  // compositor (transform and opacity), so the busy main thread that follows doesn't stall it.
   useEffect(() => {
     if (reduced || supported !== null) return;
-    return afterPaintWhenIdle(() => setSupported(hasWebGL()));
+    const raf = requestAnimationFrame(() => {
+      const probe = probeWebGL();
+      setWeakGpu(probe.weakGpu);
+      setSupported(probe.ok);
+    });
+    return () => cancelAnimationFrame(raf);
   }, [reduced, supported]);
 
   // Pause when the hero leaves the viewport or the tab is hidden.
@@ -117,7 +114,7 @@ export function HeroCanvas() {
     };
   }, [enabled, ready, wrapper]);
 
-  const onFirstFrame = useCallback(() => setReady(true), []);
+  const onReady = useCallback(() => setReady(true), []);
   const onContextLost = useCallback(() => {
     setLost(true);
     setReady(false);
@@ -140,7 +137,8 @@ export function HeroCanvas() {
           <HeroScene
             frameloop={inView && tabVisible && !scrolledAway ? "always" : "never"}
             eventSource={source}
-            onFirstFrame={onFirstFrame}
+            weakGpu={weakGpu}
+            onReady={onReady}
             onContextLost={onContextLost}
           />
         </div>

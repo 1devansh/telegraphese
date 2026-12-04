@@ -31,13 +31,29 @@ export function budgetDpr(cssWidth: number, cssHeight: number, narrow: boolean, 
   return Math.round(dpr * 100) / 100;
 }
 
+/** Renderer names of GPUs that rarely hold the full look at a large window size. */
+const WEAK_GPU = /intel|uhd|iris|swiftshader|llvmpipe/i;
+
+/**
+ * True when the device is unlikely to hold tier 2, judged from the WebGL renderer string and
+ * the CPU core count. Starting such a device one tier down saves the shader recompile that a
+ * tier drop costs a few seconds after the reveal.
+ */
+export function likelyWeakGpu(renderer: string, cores: number | undefined): boolean {
+  return WEAK_GPU.test(renderer) || (cores ?? 8) <= 8;
+}
+
 /**
  * Quality tier driven by drei's PerformanceMonitor. Returns the tier (React state, changes
  * rarely) and the props to spread on <PerformanceMonitor>. Bounds depend on the tier, so the
  * top tier never "inclines" and the bottom tier never "declines": only real steps count as flips.
+ * Narrow screens and weak GPUs start at tier 1 and step up only if they hold the frame rate.
  */
-export function useQualityTier(narrow: boolean): { tier: QualityTier; monitor: PerformanceMonitorProps } {
-  const [tier, setTier] = useState<QualityTier>(narrow ? 1 : 2);
+export function useQualityTier(
+  narrow: boolean,
+  weakGpu = false,
+): { tier: QualityTier; monitor: PerformanceMonitorProps } {
+  const [tier, setTier] = useState<QualityTier>(narrow || weakGpu ? 1 : 2);
   const tierRef = useRef<QualityTier>(tier);
   /**
    * Highest tier still allowed. A tier that has declined once is not re-entered, so a device

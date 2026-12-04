@@ -3,9 +3,25 @@
 import { PerformanceMonitor, RoundedBox } from "@react-three/drei";
 import { Canvas, useFrame, useThree, type RootState } from "@react-three/fiber";
 import { Bloom, EffectComposer, Noise, ToneMapping, Vignette } from "@react-three/postprocessing";
-import { ToneMappingMode } from "postprocessing";
+import { Pass, ToneMappingMode, type EffectComposer as Composer } from "postprocessing";
 import { useCallback, useEffect, useMemo, useRef, useState, type JSX, type RefObject } from "react";
-import { ACESFilmicToneMapping, PerspectiveCamera, SRGBColorSpace, Vector3, type Group } from "three";
+import {
+  ACESFilmicToneMapping,
+  HalfFloatType,
+  Mesh,
+  OrthographicCamera,
+  PerspectiveCamera,
+  PlaneGeometry,
+  Scene,
+  SRGBColorSpace,
+  Vector3,
+  WebGLRenderTarget,
+  type Camera,
+  type Group,
+  type Material,
+  type Object3D,
+  type WebGLRenderer,
+} from "three";
 import { useSounderContext } from "../site/SounderContext";
 import { Atmosphere, LAMP_Z } from "./Atmosphere";
 import { Kiroween } from "./Kiroween";
@@ -36,8 +52,10 @@ const WIDE = { pos: new Vector3(0.35, 0.8, 3.2), target: new Vector3(1.4, 0.45, 
 const SLIM = { pos: new Vector3(2.38, 2.55, 11.2), target: new Vector3(2.38, -1.45, 0.2) };
 const INTRO_OFFSET = new Vector3(0.3, 0.6, 1.8);
 const INTRO_SECONDS = 1.3;
-/** Reveal anyway if shader pre-compilation hangs. */
-const COMPILE_TIMEOUT_MS = 3000;
+/** Longest time the scene renders hidden before it is revealed anyway (once a frame has drawn). */
+const REVEAL_CAP_MS = 1500;
+/** A frame interval under this counts as a frame drawn without a shader-compile stall. */
+const SMOOTH_FRAME_MS = 70;
 /** Below tier 2, shadow maps re-render while the key or sounder moves, and every Nth frame. */
 const SHADOW_EVERY = 10;
 /** Seconds after a key change during which the lever and sounder armature are still moving. */
@@ -92,20 +110,24 @@ function useWindowInputs() {
   return ref;
 }
 
-function CameraRig({ narrow }: { narrow: boolean }) {
+/**
+ * Camera framing, pointer parallax and scroll tilt. The intro dolly holds at its start pose
+ * until `introStart` (clock seconds) is set at the reveal, so it plays while the scene fades in.
+ */
+function CameraRig({ narrow, introStart }: { narrow: boolean; introStart: RefObject<number> }) {
   const camera = useThree((s) => s.camera);
   const inputs = useWindowInputs();
   const rig = useMemo(
-    () => ({ start: -1, px: 0, py: 0, pos: new Vector3(), target: new Vector3() }),
+    () => ({ px: 0, py: 0, pos: new Vector3(), target: new Vector3() }),
     [],
   );
 
   useFrame((state) => {
     const r = rig;
     const now = state.clock.elapsedTime;
-    if (r.start < 0) r.start = now;
+    const start = introStart.current;
     const frame = narrow ? SLIM : WIDE;
-    const intro = easeOutCubic(Math.min(1, (now - r.start) / INTRO_SECONDS));
+    const intro = start < 0 ? 0 : easeOutCubic(Math.min(1, (now - start) / INTRO_SECONDS));
     const inp = inputs.current;
 
     r.px += (inp.x * 0.25 - r.px) * 0.05;
@@ -198,19 +220,87 @@ function Desk({ m }: { m: SceneMaterials }) {
   );
 }
 
+/**
+ * Starts compiling `scene`'s shaders as if rendered into `target` (null: the screen). three
+ * keys programs on the output target (colour space and tone mapping differ between the screen
+ * and an off-screen buffer), so compiling for the wrong one is wasted work. With
+ * KHR_parallel_shader_compile the compile runs off the main thread; the promise resolves
+ * once every program is ready (rejects only if the renderer throws).
+ */
+function compileFor(gl: WebGLRenderer, scene: Object3D, camera: Camera, target: WebGLRenderTarget | null): Promise<unknown> {
+  const prev = gl.getRenderTarget();
+  try {
+    gl.setRenderTarget(target);
+    return gl.compileAsync(scene, camera);
+  } catch (error) {
+    return Promise.reject(error);
+  } finally {
+    gl.setRenderTarget(prev);
+  }
+}
+
+/** Objects that never hold an effect material of their own; the search skips them. */
+function skipped(o: Record<string, unknown>): boolean {
+  return Boolean(o.isObject3D || o.isWebGLRenderer || o.isTexture || o.isRenderTarget || o.isBufferGeometry || o.isUniform);
+}
+
+/** Collects the materials of a postprocessing pass: its fullscreen material and its effects' inner passes. */
+function collectMaterials(value: unknown, out: Set<Material>, seen: Set<object>, depth: number): void {
+  if (!value || typeof value !== "object" || seen.has(value) || depth > 4) return;
+  seen.add(value);
+  const o = value as Record<string, unknown>;
+  if (o.isMaterial) {
+    out.add(value as Material);
+    return;
+  }
+  if (skipped(o)) return;
+  if (value instanceof Pass) collectMaterials(value.fullscreenMaterial, out, seen, depth + 1);
+  if (value instanceof Map || value instanceof Set) return;
+  for (const child of Array.isArray(value) ? value : Object.values(o)) collectMaterials(child, out, seen, depth + 1);
+}
+
+/**
+ * Starts compiling every effect-pass shader of `composer` in parallel, so its first render
+ * doesn't compile them one after another on the main thread. The pass that draws to the
+ * screen is compiled for the screen; every other material for an off-screen buffer.
+ */
+function precompileComposer(gl: WebGLRenderer, composer: Composer, buffer: WebGLRenderTarget): void {
+  const seen = new Set<object>();
+  const offscreen = new Set<Material>();
+  const onscreen = new Set<Material>();
+  for (const pass of composer.passes) {
+    if (pass.renderToScreen && pass.fullscreenMaterial) {
+      onscreen.add(pass.fullscreenMaterial);
+      seen.add(pass.fullscreenMaterial);
+    }
+    collectMaterials(pass, offscreen, seen, 0);
+  }
+  const camera = new OrthographicCamera();
+  const batch = (materials: Set<Material>, target: WebGLRenderTarget | null) => {
+    if (materials.size === 0) return;
+    const scene = new Scene();
+    // Compiling reads only the geometry's attribute layout, so the quad is freed at once.
+    const quad = new PlaneGeometry(2, 2);
+    for (const material of materials) scene.add(new Mesh(quad, material));
+    compileFor(gl, scene, camera, target).catch(() => {});
+    quad.dispose();
+  };
+  batch(offscreen, buffer);
+  batch(onscreen, null);
+}
+
 type ContentsProps = {
   clickRef: RefObject<(() => void) | null>;
   cursorTarget: HTMLElement | null;
-  onFirstFrame: () => void;
+  /** Called once, when the scene has drawn and can be shown without a shader-compile stall. */
+  onReady: () => void;
   onContextLost: () => void;
-  /** Called once the shaders are compiled (or compilation failed); rendering starts then. */
-  onCompiled: () => void;
   tier: QualityTier;
   /** Reports the pixel ratio that keeps the canvas inside its pixel budget. */
   onDpr: (dpr: number) => void;
 };
 
-function SceneContents({ clickRef, cursorTarget, onFirstFrame, onContextLost, onCompiled, tier, onDpr }: ContentsProps) {
+function SceneContents({ clickRef, cursorTarget, onReady, onContextLost, tier, onDpr }: ContentsProps) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);
@@ -238,32 +328,57 @@ function SceneContents({ clickRef, cursorTarget, onFirstFrame, onContextLost, on
     return () => canvas.removeEventListener("webglcontextlost", lost);
   }, [gl, onContextLost]);
 
-  // Compile every shader before the first frame so the reveal doesn't hitch. Runs after the
-  // scene graph has mounted; the Canvas renders nothing until it finishes.
-  useEffect(() => {
-    let done = false;
-    const finish = () => {
-      if (done) return;
-      done = true;
-      onCompiled();
-    };
-    const timer = window.setTimeout(finish, COMPILE_TIMEOUT_MS);
-    try {
-      if (typeof gl.compileAsync === "function") gl.compileAsync(scene, camera).then(finish, finish);
-      else finish();
-    } catch {
-      finish();
-    }
-    return () => window.clearTimeout(timer);
-  }, [gl, scene, camera, onCompiled]);
+  const composerRef = useRef<Composer>(null);
+  /** Off-screen target that shader compilation is keyed for while the effect chain is on. */
+  const [buffer] = useState(() => new WebGLRenderTarget(1, 1, { type: HalfFloatType }));
+  useEffect(() => () => buffer.dispose(), [buffer]);
+  const direct = tier === 0;
 
-  const drawn = useRef(false);
-  useFrame(() => {
-    if (drawn.current) return;
-    drawn.current = true;
-    // The first frame (after compilation) renders right after this callback; reveal on the
-    // next animation frame. The camera intro also starts on this frame.
-    requestAnimationFrame(onFirstFrame);
+  const reveal = useRef({ done: false, compiled: false, start: 0, last: 0, drawable: false, drawn: 0 });
+  const introStart = useRef(-1);
+  const precompiled = useRef(new WeakMap<Composer, number>());
+
+  // Start compiling the scene's shaders in parallel with the first (hidden) frames, keyed for
+  // where they will render: the effect chain's buffer, or the screen at tier 0. Re-runs when
+  // the tier switches between the two, so that change compiles in parallel too.
+  useEffect(() => {
+    const r = reveal.current;
+    if (!r.start) r.start = performance.now();
+    let live = true;
+    const done = () => {
+      if (live) r.compiled = true;
+    };
+    compileFor(gl, scene, camera, direct ? null : buffer).then(done, done);
+    return () => {
+      live = false;
+    };
+  }, [gl, scene, camera, direct, buffer]);
+
+  useFrame((state) => {
+    const r = reveal.current;
+    const composer = composerRef.current;
+    // The effect chain gains its passes a commit after it mounts (and again after a tier
+    // change); compile them in parallel as soon as they exist, before its first render.
+    const passes = composer?.passes.length ?? 0;
+    if (composer && passes > 1 && precompiled.current.get(composer) !== passes) {
+      precompiled.current.set(composer, passes);
+      precompileComposer(gl, composer, buffer);
+    }
+    if (r.done) return;
+    const now = performance.now();
+    // A callback that follows a drawable frame means that frame has rendered.
+    if (r.drawable) {
+      r.drawn += 1;
+      const smooth = r.drawn >= 2 && now - r.last < SMOOTH_FRAME_MS;
+      if (smooth || r.compiled || now - r.start >= REVEAL_CAP_MS) {
+        r.done = true;
+        introStart.current = state.clock.elapsedTime;
+        onReady();
+        return;
+      }
+    }
+    r.drawable = direct || passes > 1;
+    r.last = now;
   });
 
   // Tier 2 is the full look (lighter on low-power devices); tier 1 trims bloom and grain;
@@ -278,7 +393,7 @@ function SceneContents({ clickRef, cursorTarget, onFirstFrame, onContextLost, on
 
   return (
     <>
-      <CameraRig narrow={narrow} />
+      <CameraRig narrow={narrow} introStart={introStart} />
       <ShadowThrottle tier={tier} signals={signals} />
       <Atmosphere m={m} signals={signals} lowPower={lowPower} narrow={narrow} lampX={lampX} sparkleScale={tier === 0 ? 0.5 : 1} shadowSize={tier === 2 ? 1024 : 512} />
       <Desk m={m} />
@@ -287,7 +402,7 @@ function SceneContents({ clickRef, cursorTarget, onFirstFrame, onContextLost, on
       <MidnightWire m={m} signals={signals} start={wireStart} />
       <Kiroween lampX={lampX} full={!lowPower} />
       {tier > 0 ? (
-        <EffectComposer key={cheapFx ? "low" : "high"} multisampling={0}>
+        <EffectComposer ref={composerRef} key={cheapFx ? "low" : "high"} multisampling={0}>
           {effects}
         </EffectComposer>
       ) : null}
@@ -299,12 +414,14 @@ export type HeroSceneProps = {
   frameloop: "always" | "never";
   /** Element that receives pointer events (the hero section), since the hero text sits above the canvas. */
   eventSource: HTMLElement;
-  onFirstFrame: () => void;
+  /** The device is likely too weak for the top quality tier; start one tier down. */
+  weakGpu: boolean;
+  onReady: () => void;
   onContextLost: () => void;
 };
 
 /** The hero's real-time scene. Loaded only in the browser via next/dynamic. */
-export default function HeroScene({ frameloop, eventSource, onFirstFrame, onContextLost }: HeroSceneProps) {
+export default function HeroScene({ frameloop, eventSource, weakGpu, onReady, onContextLost }: HeroSceneProps) {
   const { click } = useSounderContext();
   const clickRef = useRef<(() => void) | null>(click);
   useEffect(() => {
@@ -313,13 +430,12 @@ export default function HeroScene({ frameloop, eventSource, onFirstFrame, onCont
 
   // Phones: no shadow maps and a smaller pixel budget keep each frame cheap. Read once at mount.
   const [narrow] = useState(() => window.innerWidth < NARROW);
-  const [compiled, setCompiled] = useState(false);
-  const onCompiled = useCallback(() => setCompiled(true), []);
-  const { tier, monitor } = useQualityTier(narrow);
+  const { tier, monitor } = useQualityTier(narrow, weakGpu);
   const [dpr, setDpr] = useState(() => budgetDpr(window.innerWidth, window.innerHeight, narrow, tier));
   const onDpr = useCallback((next: number) => setDpr(next), []);
+  // Rendering starts at once (hidden until ready), with shaders compiling in parallel.
   // Tier 0 renders on demand, at most TIER0_FPS, so the page's own frames stay fast.
-  const loop = !compiled || frameloop === "never" ? "never" : tier === 0 ? "demand" : "always";
+  const loop = frameloop === "never" ? "never" : tier === 0 ? "demand" : "always";
 
   const onCreated = (state: RootState) => {
     state.gl.toneMapping = ACESFilmicToneMapping;
@@ -358,9 +474,8 @@ export default function HeroScene({ frameloop, eventSource, onFirstFrame, onCont
       <SceneContents
         clickRef={clickRef}
         cursorTarget={eventSource}
-        onFirstFrame={onFirstFrame}
+        onReady={onReady}
         onContextLost={onContextLost}
-        onCompiled={onCompiled}
         tier={tier}
         onDpr={onDpr}
       />
