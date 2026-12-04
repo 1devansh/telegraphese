@@ -16,6 +16,8 @@ export type Config = {
   mcpLive: boolean;
   mcpMaxInputChars: number;
   mcpRateLimitPerHour: number;
+  /** When set, live MCP tools need this code (?code= on the URL, or a Bearer token). Never sent to the browser. */
+  mcpAccessCode: string | null;
 };
 
 function positiveInt(value: string | undefined, fallback: number): number {
@@ -33,5 +35,6 @@ export function getConfig(env: Record<string, string | undefined> = process.env)
     mcpLive: env.TELEGRAPHESE_MCP_LIVE?.trim().toLowerCase() !== "off",
     mcpMaxInputChars: positiveInt(env.TELEGRAPHESE_MCP_MAX_INPUT_CHARS, DEFAULT_MCP_MAX_INPUT_CHARS),
     mcpRateLimitPerHour: positiveInt(env.TELEGRAPHESE_MCP_RATE_LIMIT_PER_HOUR, DEFAULT_MCP_RATE_LIMIT_PER_HOUR),
+    mcpAccessCode: env.TELEGRAPHESE_MCP_ACCESS_CODE?.trim() || null,
   };
 }

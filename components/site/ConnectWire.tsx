@@ -127,7 +127,9 @@ export function ConnectWire() {
     { scope: root },
   );
 
-  const json = mcpJson(url);
+  // Live tools need the judges' access code; the snippets carry a placeholder to replace.
+  const lineUrl = `${url}?code=YOUR-CODE`;
+  const json = mcpJson(lineUrl);
 
   return (
     <section ref={root} id="wire" aria-labelledby="wire-title" className="relative px-4 py-28 sm:px-6 sm:py-36 lg:px-10">
@@ -151,6 +153,11 @@ export function ConnectWire() {
             <p className="cw-url font-mono">{url}</p>
             <CopyButton label="Copy endpoint URL" done={copied === "url"} onClick={() => copy("url", url, "endpoint URL")} tone="dark" />
           </div>
+          <p className="mt-4 max-w-[64ch] text-sm leading-relaxed text-cream-dim">
+            Live tools need the access code shared with the hackathon judges: add{" "}
+            <code className="font-mono text-cream">?code=YOUR-CODE</code> to the URL. Connecting and the{" "}
+            <code className="font-mono text-cream">samples</code> tool work without it.
+          </p>
         </div>
 
         <div className="mt-10 grid gap-8 lg:grid-cols-2">
@@ -160,10 +167,10 @@ export function ConnectWire() {
             </h3>
             <p className="cw-slip-text">Run in your project:</p>
             <CodeSlip
-              code={kiroCommand(url)}
+              code={kiroCommand(lineUrl)}
               label="Copy Kiro command"
               done={copied === "kiro-cmd"}
-              onCopy={() => copy("kiro-cmd", kiroCommand(url), "Kiro command")}
+              onCopy={() => copy("kiro-cmd", kiroCommand(lineUrl), "Kiro command")}
             />
             <p className="cw-slip-text">
               or add to <code className="cw-inline">.kiro/settings/mcp.json</code>:

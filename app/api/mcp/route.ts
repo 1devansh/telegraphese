@@ -1,9 +1,11 @@
 // Public MCP endpoint (Streamable HTTP, stateless): https://telegraphese.vercel.app/api/mcp
 // Any MCP client can connect by URL. A fresh server and transport per request, so it runs on
 // serverless functions. Live tools are rate-limited per IP and capped smaller than the web form;
-// TELEGRAPHESE_MCP_LIVE=off turns them off while the free samples tool keeps working.
+// with TELEGRAPHESE_MCP_ACCESS_CODE set they also need that code (?code= or a Bearer token), and
+// TELEGRAPHESE_MCP_LIVE=off turns them off. Connecting, tools/list and the free samples tool stay open.
 
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { codeFrom, codeMatches } from "@/lib/accessCode";
 import { getConfig } from "@/lib/config";
 import { AnthropicProvider } from "@/lib/llm";
 import { clientIp, RateLimiter } from "@/lib/rateLimit";
@@ -23,12 +25,19 @@ const refuse = (text: string): ToolResult => ({ content: [{ type: "text", text }
 
 export async function POST(req: Request): Promise<Response> {
   const ip = clientIp(req.headers);
+  const codeOk = codeMatches(config.mcpAccessCode, codeFrom(req));
   const server = createMcpServer({
     config,
     makeProvider: (model) => new AnthropicProvider(model),
     beforeLiveCall: () => {
       if (!config.mcpLive) {
         return refuse("Live runs are switched off on this public endpoint. The samples tool still works: call it with no id to list them.");
+      }
+      if (!codeOk) {
+        return refuse(
+          "Live runs on this endpoint need an access code. Add it to the server URL as ?code=YOUR-CODE " +
+            "(or send it as a Bearer token). The samples tool is free without one.",
+        );
       }
       const d = limiter.check(ip);
       if (!d.ok) {

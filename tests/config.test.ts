@@ -12,6 +12,7 @@ describe("config", () => {
       mcpLive: true,
       mcpMaxInputChars: 6000,
       mcpRateLimitPerHour: 5,
+      mcpAccessCode: null,
     });
     expect(getConfig({ TELEGRAPHESE_MCP_LIVE: "OFF" }).mcpLive).toBe(false);
   });

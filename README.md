@@ -54,22 +54,26 @@ The office is also an MCP server. Three tools:
 - `verify { text }`: every segment's verdict and reason, then the final text and receipt.
 
 ### Connect by URL (no install)
-The live site serves it over Streamable HTTP at **`https://telegraphese.vercel.app/api/mcp`**:
+The live site serves it over Streamable HTTP at **`https://telegraphese.vercel.app/api/mcp`**.
+Live tools need an access code (shared with the hackathon judges); put it on the URL as
+`?code=YOUR-CODE`, or send it as `Authorization: Bearer YOUR-CODE` if your client supports headers.
+Connecting and the `samples` tool work without it.
 
 ```sh
-kiro-cli mcp add --name telegraphese --url https://telegraphese.vercel.app/api/mcp --scope workspace
+kiro-cli mcp add --name telegraphese --url "https://telegraphese.vercel.app/api/mcp?code=YOUR-CODE" --scope workspace
 ```
 
 or add it to `.kiro/settings/mcp.json`:
 
 ```json
-{ "mcpServers": { "telegraphese": { "url": "https://telegraphese.vercel.app/api/mcp" } } }
+{ "mcpServers": { "telegraphese": { "url": "https://telegraphese.vercel.app/api/mcp?code=YOUR-CODE" } } }
 ```
 
 Any MCP client that speaks Streamable HTTP can use the same URL. Then ask, for example:
 *"Use the telegraphese samples tool, then verify my steering file."* Live calls take about
-20–60 s; on the public endpoint they are limited to 5 per hour per address and 6,000 characters,
-and `TELEGRAPHESE_MCP_LIVE=off` turns them off (the `samples` tool keeps working).
+20–60 s; on the public endpoint they are limited to 5 per hour per address and 6,000 characters.
+`TELEGRAPHESE_MCP_ACCESS_CODE` sets the code (unset means open), and `TELEGRAPHESE_MCP_LIVE=off`
+turns live tools off (the `samples` tool keeps working).
 
 ### Run it locally (stdio)
 Add it to `.kiro/settings/mcp.json` (workspace) or `~/.kiro/settings/mcp.json` (user), with
@@ -100,7 +104,8 @@ The server also reads `.env.local` from the repo, so you can leave `env` out if 
 1. Import the GitHub repo in Vercel (framework: Next.js; no extra settings).
 2. Add `ANTHROPIC_API_KEY` as an environment variable. Optional: `TELEGRAPHESE_MODEL`,
    `TELEGRAPHESE_MAX_INPUT_CHARS`, `TELEGRAPHESE_RATE_LIMIT_PER_HOUR`, and for the public MCP
-   endpoint `TELEGRAPHESE_MCP_LIVE`, `TELEGRAPHESE_MCP_MAX_INPUT_CHARS`, `TELEGRAPHESE_MCP_RATE_LIMIT_PER_HOUR`.
+   endpoint `TELEGRAPHESE_MCP_ACCESS_CODE`, `TELEGRAPHESE_MCP_LIVE`, `TELEGRAPHESE_MCP_MAX_INPUT_CHARS`,
+   `TELEGRAPHESE_MCP_RATE_LIMIT_PER_HOUR`.
 3. Deploy. The API route allows up to 300 s (`maxDuration`) because a run makes three sequential
    model calls.
 
